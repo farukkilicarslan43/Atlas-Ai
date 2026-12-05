@@ -1,10 +1,253 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b18"><title>ATLAS v5.0 Ultimate</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="brand"><div class="logo">A</div><div><b>ATLAS</b><small>ULTIMATE INTELLIGENCE · V5.0</small></div></div><div class="right"><span id="connection" class="pill">Bağlantı kontrol ediliyor</span><button id="lang">TR</button></div></header>
-<div class="layout"><aside><div class="label">WORKSPACE</div><button class="nav active" data-tab="chat">◈　AI Komuta Merkezi</button><button class="nav" data-tab="projects">▣　Proje Laboratuvarı</button><button class="nav" data-tab="search">⌕　Web Araştırması</button><button class="nav" data-tab="codelab">⌘　Kod Denetimi</button><div class="label gap">AI TEAM</div><div class="agent"><i>01</i><div><b>Architect</b><small>Planlama & strateji</small></div></div><div class="agent"><i>02</i><div><b>Builder</b><small>Üretim & geliştirme</small></div></div><div class="agent"><i>03</i><div><b>Auditor</b><small>Test & denetim</small></div></div><div class="sidebarFoot">SYSTEM STATUS<br><small>API anahtarları sunucu tarafında tutulur.</small></div></aside>
-<main>
-<section id="chat" class="view active"><div class="hero"><div class="orb">A</div><div class="eyebrow">YOUR PERSONAL AI COMMAND CENTER</div><h1>Build beyond <em>limits.</em></h1><p>Planla. Üret. Denetle. Geliştir.</p><div class="chips"><button data-prompt="Bir mobil uygulama geliştir. Önce mimariyi planla, sonra dosyaları üret ve denetle.">Mobil uygulama geliştir ↗</button><button data-prompt="Bir web sitesi projesi oluştur. Tasarım, sayfalar ve dosya yapısını hazırla.">Web sitesi oluştur ↗</button><button data-prompt="Yüklediğim dosyayı ayrıntılı analiz et ve sonuçları özetle.">Dosya analiz et ↗</button></div></div><div id="messages" class="messages"></div>
-<div class="composer"><div id="fileInfo"></div><textarea id="prompt" placeholder="ATLAS'a görevini yaz..."></textarea><div class="composeBottom"><div><label class="tool" for="file">＋ Dosya</label><input id="file" type="file" accept="image/*,.pdf,.txt,.md,.js,.jsx,.ts,.tsx,.json,.css,.html,.py"><button class="tool" id="voice">◉ Ses</button><select id="mode"><option value="team">Ajan takımı</option><option value="quick">Hızlı yanıt</option></select></div><button id="send">Görevi başlat ↑</button></div></div><div class="hint">AI çıktıları doğrulanmalıdır. Kod denetimi kodu çalıştırmaz.</div></section>
-<section id="projects" class="view"><div class="pageHead"><div><div class="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Proje Laboratuvarı</h2><p>ATLAS'ın ürettiği proje dosyalarını burada düzenle ve sakla.</p></div><button id="newProject">＋ Yeni proje</button></div><div class="projectGrid"><div class="panel"><h3>Projelerin</h3><div id="projectList">Projeler yükleniyor...</div></div><div class="panel"><h3>Dosya editörü</h3><input id="projectName" placeholder="Proje adı"><input id="filePath" placeholder="Dosya yolu (ör. src/App.jsx)"><textarea id="fileContent" class="editor" placeholder="Dosya içeriği..."></textarea><button id="saveFile">Dosyayı projeye kaydet</button><small id="projectMsg"></small></div></div></section>
-<section id="search" class="view"><div class="pageHead"><div><div class="eyebrow">WEB INTELLIGENCE</div><h2>Web Araştırması</h2><p>Kaynak bağlantılarıyla web araması.</p></div></div><div class="panel"><div class="searchrow"><input id="query" placeholder="Araştırılacak konuyu yaz..."><button id="doSearch">Araştır</button></div><div id="searchResults"></div></div></section>
-<section id="codelab" class="view"><div class="pageHead"><div><div class="eyebrow">SAFE CODE REVIEW</div><h2>Kod Laboratuvarı</h2><p>JavaScript sözdizimi denetimi. Kod çalıştırılmaz.</p></div></div><div class="panel"><textarea id="code" class="editor" placeholder="JavaScript kodunu buraya yapıştır..."></textarea><button id="checkCode">Sözdizimini denetle</button><pre id="checkResult"></pre></div></section>
-</main></div><script src="/app.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b18">
+  <meta name="description" content="ATLAS AI Advanced Multi-Agent Command Center">
+  <title>ATLAS AI V0.7 | Command Center</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">A</div>
+    <div>
+      <b>ATLAS</b>
+      <small>ADVANCED INTELLIGENCE · V0.7</small>
+    </div>
+  </div>
+
+  <div class="right">
+    <span id="connection" class="pill">Bağlantı kontrol ediliyor</span>
+    <button id="lang" type="button">TR</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside>
+    <div class="label">WORKSPACE</div>
+
+    <button class="nav active" data-tab="chat">◈　AI Komuta Merkezi</button>
+    <button class="nav" data-tab="projects">▣　Proje Laboratuvarı</button>
+    <button class="nav" data-tab="search">⌕　Web Araştırması</button>
+    <button class="nav" data-tab="codelab">⌘　Kod Denetimi</button>
+
+    <div class="label gap">ATLAS AI TEAM</div>
+
+    <div class="agent">
+      <i>01</i>
+      <div><b>Coordinator</b><small>Merkezi koordinasyon</small></div>
+    </div>
+
+    <div class="agent">
+      <i>02</i>
+      <div><b>Planner</b><small>Planlama ve strateji</small></div>
+    </div>
+
+    <div class="agent">
+      <i>03</i>
+      <div><b>Architect</b><small>Sistem mimarisi</small></div>
+    </div>
+
+    <div class="agent">
+      <i>04</i>
+      <div><b>Researcher</b><small>Araştırma ve bilgi</small></div>
+    </div>
+
+    <div class="agent">
+      <i>05</i>
+      <div><b>Builder</b><small>Üretim ve geliştirme</small></div>
+    </div>
+
+    <div class="agent">
+      <i>06</i>
+      <div><b>Analyst</b><small>Analiz ve değerlendirme</small></div>
+    </div>
+
+    <div class="agent">
+      <i>07</i>
+      <div><b>Auditor</b><small>Kalite ve güvenlik</small></div>
+    </div>
+
+    <div class="sidebarFoot">
+      SYSTEM STATUS
+      <small>ATLAS AI V0.7 · API anahtarları sunucu tarafında tutulur.</small>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- AI COMMAND CENTER -->
+    <section id="chat" class="view active">
+
+      <div class="hero">
+        <div class="orb">A</div>
+        <div class="eyebrow">YOUR PERSONAL AI COMMAND CENTER</div>
+
+        <h1>Build beyond <em>limits.</em></h1>
+
+        <p>Planla. Araştır. Üret. Analiz et. Denetle.</p>
+
+        <div class="chips">
+          <button data-prompt="Bir mobil uygulama geliştir. Önce mimariyi planla, sonra dosyaları üret ve denetle.">
+            Mobil uygulama geliştir ↗
+          </button>
+
+          <button data-prompt="Profesyonel bir web sitesi projesi oluştur. Tasarım, sayfalar ve dosya yapısını hazırla.">
+            Web sitesi oluştur ↗
+          </button>
+
+          <button data-prompt="Yüklediğim dosyayı ayrıntılı analiz et ve sonuçları özetle.">
+            Dosya analiz et ↗
+          </button>
+        </div>
+      </div>
+
+      <div id="messages" class="messages"></div>
+
+      <div class="composer">
+
+        <div id="fileInfo"></div>
+
+        <textarea
+          id="prompt"
+          placeholder="ATLAS'a görevini yaz..."
+          rows="3"
+        ></textarea>
+
+        <div class="composeBottom">
+
+          <div>
+            <label class="tool" for="file">＋ Dosya</label>
+
+            <input
+              id="file"
+              type="file"
+              accept="image/*,.pdf,.txt,.md,.js,.jsx,.ts,.tsx,.json,.css,.html,.py"
+            >
+
+            <button class="tool" id="voice" type="button">◉ Ses</button>
+
+            <select id="mode">
+              <option value="team">Ajan takımı</option>
+              <option value="quick">Hızlı yanıt</option>
+            </select>
+
+            <label class="tool">
+              <input type="checkbox" id="useWeb">
+              Web araştırması
+            </label>
+          </div>
+
+          <button id="send" type="button">Görevi başlat ↑</button>
+
+        </div>
+      </div>
+
+      <div class="hint">
+        ATLAS AI V0.7 · Çoklu ajan sistemi · Kod denetimi kodu çalıştırmaz.
+      </div>
+
+    </section>
+
+    <!-- PROJECT LAB -->
+    <section id="projects" class="view">
+
+      <div class="pageHead">
+        <div>
+          <div class="eyebrow">DEVELOPMENT ENVIRONMENT</div>
+          <h2>Proje Laboratuvarı</h2>
+          <p>Projelerini oluştur, yönet ve dosyalarını sakla.</p>
+        </div>
+
+        <button id="newProject" type="button">＋ Yeni proje</button>
+      </div>
+
+      <div class="projectGrid">
+
+        <div class="panel">
+          <h3>Projelerin</h3>
+          <div id="projectList">Projeler yükleniyor...</div>
+        </div>
+
+        <div class="panel">
+          <h3>Dosya editörü</h3>
+
+          <input id="projectName" placeholder="Proje adı">
+
+          <input id="filePath" placeholder="Dosya yolu (ör. src/App.jsx)">
+
+          <textarea
+            id="fileContent"
+            class="editor"
+            placeholder="Dosya içeriği..."
+          ></textarea>
+
+          <button id="saveFile" type="button">Dosyayı projeye kaydet</button>
+
+          <small id="projectMsg"></small>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- WEB RESEARCH -->
+    <section id="search" class="view">
+
+      <div class="pageHead">
+        <div>
+          <div class="eyebrow">WEB INTELLIGENCE</div>
+          <h2>Web Araştırması</h2>
+          <p>İnternet kaynaklarını kullanarak araştırma yap.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <div class="searchrow">
+          <input id="query" placeholder="Araştırılacak konuyu yaz...">
+          <button id="doSearch" type="button">Araştır</button>
+        </div>
+
+        <div id="searchResults"></div>
+
+      </div>
+    </section>
+
+    <!-- CODE LAB -->
+    <section id="codelab" class="view">
+
+      <div class="pageHead">
+        <div>
+          <div class="eyebrow">SAFE CODE REVIEW</div>
+          <h2>Kod Laboratuvarı</h2>
+          <p>JavaScript kodlarının sözdizimini denetle.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <textarea
+          id="code"
+          class="editor"
+          placeholder="JavaScript kodunu buraya yapıştır..."
+        ></textarea>
+
+        <button id="checkCode" type="button">Sözdizimini denetle</button>
+
+        <pre id="checkResult"></pre>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="/app.js"></script>
+
+</body>
+</html>
