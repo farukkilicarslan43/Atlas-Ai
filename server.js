@@ -95,6 +95,8 @@ const upload = multer({
 
 const CONFIG = {
   provider: (process.env.ATLAS_PROVIDER || "openai").toLowerCase(),
+  groqKey: process.env.GROQ_API_KEY,
+groqModel: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
   openaiKey: process.env.OPENAI_API_KEY,
   openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
   geminiKey: process.env.GEMINI_API_KEY,
