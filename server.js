@@ -395,6 +395,7 @@ async function askGroq(messages) {
 // AI PROVIDER ROUTER
 // --------------------------------------------------
 
+
 async function askAI(messages, image = null) {
   switch (CONFIG.provider) {
     case "openai":
@@ -406,12 +407,16 @@ async function askAI(messages, image = null) {
     case "anthropic":
       return askAnthropic(messages, image);
 
+    case "groq":
+      return askGroq(messages, image);
+
     default:
       throw new Error(
-        "Geçersiz ATLAS_PROVIDER. openai, gemini veya anthropic kullanın."
+        "Geçersiz ATLAS_PROVIDER. openai, gemini, anthropic veya groq kullanın."
       );
   }
 }
+
 
 // --------------------------------------------------
 // WEB RESEARCH
