@@ -1088,6 +1088,8 @@ app.post("/api/chat", upload.single("file"), async (req, res) => {
 
 const PUBLIC_DIR = path.join(ROOT, "public");
 
+console.log("PUBLIC DIRECTORY:", PUBLIC_DIR);
+console.log("INDEX EXISTS:", fs.existsSync(path.join(PUBLIC_DIR, "index.html")));
 if (fs.existsSync(PUBLIC_DIR)) {
   app.use(express.static(PUBLIC_DIR));
 }
