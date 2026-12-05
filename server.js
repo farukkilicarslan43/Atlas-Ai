@@ -1,66 +1,1148 @@
 
+/**
+ * ATLAS AI V0.7
+ * Advanced AI Command Center
+ * Node.js 20+ | CommonJS
+ */
+
 require("dotenv").config();
-const express=require("express"),multer=require("multer"),pdfParse=require("pdf-parse");
-const fs=require("fs"),path=require("path"),os=require("os"),{spawn}=require("child_process");
-const app=express(),PORT=process.env.PORT||3000;
-const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:15*1024*1024}});
-app.use(express.json({limit:"3mb"}));app.use(express.static(path.join(__dirname,"public")));
-const DATA=path.join(__dirname,"data"),PROJECTS=path.join(DATA,"projects");
-fs.mkdirSync(PROJECTS,{recursive:true});
-const cfg={provider:(process.env.ATLAS_PROVIDER||"openai").toLowerCase(),key:process.env.ATLAS_API_KEY||"",model:process.env.ATLAS_MODEL||"",url:process.env.ATLAS_API_URL||"",searchKey:process.env.TAVILY_API_KEY||""};
-const safeName=s=>String(s||"project").toLowerCase().replace(/[^a-z0-9-_]/g,"-").slice(0,48)||"project";
-function promptFor(role){return {
-architect:"You are ATLAS Architect. Convert the user's request into a detailed plan, identify needed files, assumptions, milestones and risks. Never claim an action was performed unless it was.",
-builder:"You are ATLAS Builder. Produce concrete implementation. For software tasks output files in this exact format: ### FILE: relative/path.ext then a fenced code block. Avoid secrets and unsafe defaults.",
-auditor:"You are ATLAS Auditor. Review the plan and implementation for correctness, security, accessibility, maintainability and missing requirements. Give actionable fixes.",
-assistant:"You are ATLAS, a capable multilingual assistant. Be clear, honest and practical."
-}[role]||"You are ATLAS."}
-async function ask(messages,system,attachmentImage){
- if(!cfg.key||!cfg.model)return {text:"DEMO MODE: ATLAS hazır ancak gerçek model bağlantısı yapılandırılmamış. Sunucu ortamına ATLAS_API_KEY ve ATLAS_MODEL ekleyin.",demo:true};
- if(cfg.provider==="gemini"){
-  const parts=[{text:system+"\n\n"+messages.map(m=>m.role+": "+m.content).join("\n\n")}];
-  if(attachmentImage)parts.push({inline_data:{mime_type:attachmentImage.mime,data:attachmentImage.data}});
-  const u=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
-  const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:.35}})});
-  const j=await r.json();if(!r.ok)throw Error(j.error?.message||"Gemini API error");
-  return {text:j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("\n")||""};
- }
- if(cfg.provider==="anthropic"){
-  const content=messages.map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.content}));
-  if(attachmentImage&&content.length)content[content.length-1].content=[{type:"image",source:{type:"base64",media_type:attachmentImage.mime,data:attachmentImage.data}},{type:"text",text:content[content.length-1].content}];
-  const r=await fetch(cfg.url||"https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":cfg.key,"anthropic-version":"2023-06-01"},body:JSON.stringify({model:cfg.model,max_tokens:5000,system,messages:content})});
-  const j=await r.json();if(!r.ok)throw Error(j.error?.message||"Anthropic API error");
-  return {text:j.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n")||""};
- }
- const msgs=[{role:"system",content:system},...messages.map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.content}))];
- if(attachmentImage&&msgs.length){const last=msgs[msgs.length-1];last.content=[{type:"text",text:last.content},{type:"image_url",image_url:{url:`data:${attachmentImage.mime};base64,${attachmentImage.data}`}}];}
- const r=await fetch(cfg.url||"https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,messages:msgs,temperature:.35})});
- const j=await r.json();if(!r.ok)throw Error(j.error?.message||"Model API error");
- return {text:j.choices?.[0]?.message?.content||""};
-}
-app.get("/api/status",(req,res)=>res.json({version:"5.0.0",provider:cfg.provider,model:cfg.model||null,connected:!!(cfg.key&&cfg.model),webSearch:!!cfg.searchKey,features:["agents","vision","pdf","projects","memory","voice","code-check"]}));
-app.get("/api/projects",(req,res)=>{const items=fs.readdirSync(PROJECTS,{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>{const p=path.join(PROJECTS,x.name,"project.json");try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return {id:x.name,name:x.name}}});res.json(items)});
-app.get("/api/projects/:id",(req,res)=>{const id=safeName(req.params.id),p=path.join(PROJECTS,id,"project.json");if(!fs.existsSync(p))return res.status(404).json({error:"Proje bulunamadı"});res.json(JSON.parse(fs.readFileSync(p,"utf8")))});
-app.post("/api/projects",(req,res)=>{const name=String(req.body.name||"Yeni Proje").slice(0,100),id=safeName(req.body.id||name),dir=path.join(PROJECTS,id);fs.mkdirSync(dir,{recursive:true});const data={id,name,updatedAt:new Date().toISOString(),files:[]};fs.writeFileSync(path.join(dir,"project.json"),JSON.stringify(data,null,2));res.json(data)});
-app.post("/api/projects/:id/files",(req,res)=>{const id=safeName(req.params.id),dir=path.join(PROJECTS,id);if(!fs.existsSync(dir))return res.status(404).json({error:"Proje bulunamadı"});const rel=String(req.body.path||"").replace(/\\/g,"/");if(!rel||rel.startsWith("/")||rel.split("/").includes(".."))return res.status(400).json({error:"Geçersiz dosya yolu"});const content=String(req.body.content||"");if(content.length>500000)return res.status(413).json({error:"Dosya çok büyük"});const dest=path.join(dir,"files",rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,content);const metaPath=path.join(dir,"project.json"),meta=JSON.parse(fs.readFileSync(metaPath));meta.files=[...new Set([...meta.files,rel])];meta.updatedAt=new Date().toISOString();fs.writeFileSync(metaPath,JSON.stringify(meta,null,2));res.json({ok:true,path:rel})});
-app.get("/api/projects/:id/files/:file(*)",(req,res)=>{const id=safeName(req.params.id),rel=String(req.params.file||"").replace(/\\/g,"/");if(rel.split("/").includes(".."))return res.status(400).end();const p=path.join(PROJECTS,id,"files",rel);if(!fs.existsSync(p))return res.status(404).json({error:"Dosya bulunamadı"});res.type("text/plain").send(fs.readFileSync(p,"utf8"))});
-app.post("/api/chat",upload.single("file"),async(req,res)=>{
- try{
-  const msg=String(req.body.message||"").slice(0,15000);let extra="",img=null;
-  if(req.file){const mime=req.file.mimetype||"",name=req.file.originalname||"attachment";
-   if(mime==="application/pdf"){const p=await pdfParse(req.file.buffer);extra=`\n\n[PDF ${name}]\n${(p.text||"").slice(0,25000)}`;}
-   else if(mime.startsWith("image/"))img={mime,data:req.file.buffer.toString("base64")};
-   else if(mime.startsWith("text/")||/\.(txt|md|js|jsx|ts|tsx|json|css|html|py)$/i.test(name))extra=`\n\n[FILE ${name}]\n${req.file.buffer.toString("utf8").slice(0,25000)}`;
-   else return res.status(400).json({error:"Desteklenenler: görsel, PDF, metin ve kod dosyaları."});
-  }
-  const task=msg+extra;if(!task.trim()&&!img)return res.status(400).json({error:"Mesaj veya dosya gerekli."});
-  if(req.body.mode==="quick"){const a=await ask([{role:"user",content:task||"Bu görseli analiz et."}],promptFor("assistant"),img);return res.json({answer:a.text,demo:!!a.demo});}
-  const a=await ask([{role:"user",content:task||"Bu görseli analiz et."}],promptFor("architect"),img);
-  const b=await ask([{role:"user",content:`USER REQUEST:\n${task}\n\nARCHITECT PLAN:\n${a.text}`}],promptFor("builder"),img);
-  const c=await ask([{role:"user",content:`REQUEST:\n${task}\nPLAN:\n${a.text}\nIMPLEMENTATION:\n${b.text}\nReview it carefully.`}],promptFor("auditor"));
-  res.json({plan:a.text,build:b.text,audit:c.text,demo:!!(a.demo||b.demo||c.demo)});
- }catch(e){res.status(500).json({error:e.message||"Sunucu hatası"});}
+
+const express = require("express");
+const multer = require("multer");
+const pdfParse = require("pdf-parse");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const ROOT = __dirname;
+const DATA_DIR = path.join(ROOT, "data");
+const PROJECTS_FILE = path.join(DATA_DIR, "projects.json");
+
+app.disable("x-powered-by");
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ extended: true, limit: "25mb" }));
+
+// --------------------------------------------------
+// SECURITY
+// --------------------------------------------------
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
 });
-app.post("/api/search",async(req,res)=>{try{if(!cfg.searchKey)return res.status(400).json({error:"Web araştırması için TAVILY_API_KEY sunucuya eklenmeli."});const q=String(req.body.query||"").slice(0,500);if(!q.trim())return res.status(400).json({error:"Arama sorgusu gerekli"});const r=await fetch("https://api.tavily.com/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({api_key:cfg.searchKey,query:q,search_depth:"basic",max_results:5})});const j=await r.json();if(!r.ok)throw Error(j.message||"Search API error");res.json({results:(j.results||[]).map(x=>({title:x.title,url:x.url,content:x.content}))});}catch(e){res.status(500).json({error:e.message});}});
-app.post("/api/check-js",(req,res)=>{const code=String(req.body.code||"");if(!code.trim())return res.status(400).json({error:"Kod gerekli"});if(code.length>200000)return res.status(413).json({error:"Kod çok büyük"});const dir=fs.mkdtempSync(path.join(os.tmpdir(),"atlas-"));const f=path.join(dir,"check.js");fs.writeFileSync(f,code);const child=spawn(process.execPath,["--check",f],{timeout:5000});let out="";child.stderr.on("data",d=>out+=d);child.stdout.on("data",d=>out+=d);child.on("close",c=>{fs.rmSync(dir,{recursive:true,force:true});res.json({valid:c===0,output:out||"Sözdizimi kontrolü başarılı.",note:"Kod çalıştırılmadı; yalnızca sözdizimi kontrol edildi."})});child.on("error",e=>{fs.rmSync(dir,{recursive:true,force:true});res.status(500).json({error:e.message})});});
-app.listen(PORT,()=>console.log(`ATLAS v5.0 listening on ${PORT}`));
+
+const requestCounts = new Map();
+
+app.use("/api", (req, res, next) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const record = requestCounts.get(ip);
+
+  if (!record || now > record.reset) {
+    requestCounts.set(ip, {
+      count: 1,
+      reset: now + 60_000
+    });
+    return next();
+  }
+
+  record.count++;
+
+  if (record.count > 100) {
+    return res.status(429).json({
+      success: false,
+      error: "Çok fazla istek gönderildi. Biraz bekleyin."
+    });
+  }
+
+  next();
+});
+
+setInterval(() => {
+  const now = Date.now();
+
+  for (const [ip, record] of requestCounts) {
+    if (now > record.reset) requestCounts.delete(ip);
+  }
+}, 60_000).unref();
+
+// --------------------------------------------------
+// FILE STORAGE
+// --------------------------------------------------
+
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+
+if (!fs.existsSync(PROJECTS_FILE)) {
+  fs.writeFileSync(PROJECTS_FILE, "[]");
+}
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 15 * 1024 * 1024
+  }
+});
+
+// --------------------------------------------------
+// CONFIGURATION
+// --------------------------------------------------
+
+const CONFIG = {
+  provider: (process.env.ATLAS_PROVIDER || "openai").toLowerCase(),
+  openaiKey: process.env.OPENAI_API_KEY,
+  openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
+  geminiKey: process.env.GEMINI_API_KEY,
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+  anthropicKey: process.env.ANTHROPIC_API_KEY,
+  anthropicModel: process.env.ANTHROPIC_MODEL || "claude-3-5-sonnet-latest",
+  tavilyKey: process.env.TAVILY_API_KEY
+};
+
+// --------------------------------------------------
+// AGENT SYSTEM
+// --------------------------------------------------
+
+const AGENTS = [
+  {
+    id: "coordinator",
+    name: "ATLAS Coordinator",
+    role: "Main AI coordinator",
+    description: "Coordinates tasks and combines agent results."
+  },
+  {
+    id: "planner",
+    name: "Planner",
+    role: "Strategic planning",
+    description: "Breaks complex tasks into clear steps."
+  },
+  {
+    id: "architect",
+    name: "Architect",
+    role: "System architecture",
+    description: "Designs software systems and technical structures."
+  },
+  {
+    id: "researcher",
+    name: "Researcher",
+    role: "Research and information",
+    description: "Analyzes information and identifies useful sources."
+  },
+  {
+    id: "builder",
+    name: "Builder",
+    role: "Development",
+    description: "Creates code, applications and technical solutions."
+  },
+  {
+    id: "analyst",
+    name: "Analyst",
+    role: "Analysis",
+    description: "Reviews results, logic and possible improvements."
+  },
+  {
+    id: "auditor",
+    name: "Auditor",
+    role: "Quality and security",
+    description: "Checks for errors, risks and missing requirements."
+  }
+];
+
+const SYSTEM_PROMPT = `
+You are ATLAS AI V0.7, a multilingual advanced AI assistant.
+
+Your responsibilities:
+- Answer questions clearly and accurately.
+- Help with software development and technical problem solving.
+- Plan complex projects.
+- Analyze documents and uploaded files.
+- Explain your reasoning in a useful, concise way.
+- Respond in the user's language.
+- Never claim that you performed an action that you did not perform.
+- Never invent research results, sources or test results.
+- When uncertain, clearly state the uncertainty.
+`;
+
+// --------------------------------------------------
+// PROVIDER: OPENAI
+// --------------------------------------------------
+
+async function askOpenAI(messages, image) {
+  if (!CONFIG.openaiKey) {
+    throw new Error("OPENAI_API_KEY ayarlanmamış.");
+  }
+
+  const formattedMessages = messages.map((message, index) => {
+    if (index === 0) {
+      return {
+        role: "system",
+        content: message.content
+      };
+    }
+
+    if (index === messages.length - 1 && image) {
+      return {
+        role: "user",
+        content: [
+          { type: "text", text: message.content },
+          {
+            type: "image_url",
+            image_url: {
+              url: `data:${image.mime};base64,${image.data}`
+            }
+          }
+        ]
+      };
+    }
+
+    return {
+      role: message.role,
+      content: message.content
+    };
+  });
+
+  const response = await fetch(
+    "https://api.openai.com/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${CONFIG.openaiKey}`
+      },
+      body: JSON.stringify({
+        model: CONFIG.openaiModel,
+        messages: formattedMessages,
+        temperature: 0.7
+      }),
+      signal: AbortSignal.timeout(120000)
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "OpenAI API hatası."
+    );
+  }
+
+  return data.choices?.[0]?.message?.content || "";
+}
+
+// --------------------------------------------------
+// PROVIDER: GEMINI
+// --------------------------------------------------
+
+async function askGemini(messages, image) {
+  if (!CONFIG.geminiKey) {
+    throw new Error("GEMINI_API_KEY ayarlanmamış.");
+  }
+
+  const prompt = messages
+    .map(m => `${m.role}: ${m.content}`)
+    .join("\n\n");
+
+  const parts = [{ text: prompt }];
+
+  if (image) {
+    parts.push({
+      inline_data: {
+        mime_type: image.mime,
+        data: image.data
+      }
+    });
+  }
+
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/` +
+    `${CONFIG.geminiModel}:generateContent?key=${CONFIG.geminiKey}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 8192
+      }
+    }),
+    signal: AbortSignal.timeout(120000)
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "Gemini API hatası."
+    );
+  }
+
+  return data.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || "")
+    .join("") || "";
+}
+
+// --------------------------------------------------
+// PROVIDER: ANTHROPIC
+// --------------------------------------------------
+
+async function askAnthropic(messages, image) {
+  if (!CONFIG.anthropicKey) {
+    throw new Error("ANTHROPIC_API_KEY ayarlanmamış.");
+  }
+
+  const conversation = messages
+    .filter(m => m.role !== "system")
+    .map(m => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      content: m.content
+    }));
+
+  if (image && conversation.length) {
+    const last = conversation[conversation.length - 1];
+
+    last.content = [
+      { type: "text", text: last.content },
+      {
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: image.mime,
+          data: image.data
+        }
+      }
+    ];
+  }
+
+  const system = messages.find(m => m.role === "system")?.content
+    || SYSTEM_PROMPT;
+
+  const response = await fetch(
+    "https://api.anthropic.com/v1/messages",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": CONFIG.anthropicKey,
+        "anthropic-version": "2023-06-01"
+      },
+      body: JSON.stringify({
+        model: CONFIG.anthropicModel,
+        max_tokens: 8192,
+        system,
+        messages: conversation
+      }),
+      signal: AbortSignal.timeout(120000)
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "Anthropic API hatası."
+    );
+  }
+
+  return data.content
+    ?.filter(item => item.type === "text")
+    .map(item => item.text)
+    .join("") || "";
+}
+
+// --------------------------------------------------
+// AI PROVIDER ROUTER
+// --------------------------------------------------
+
+async function askAI(messages, image = null) {
+  switch (CONFIG.provider) {
+    case "openai":
+      return askOpenAI(messages, image);
+
+    case "gemini":
+      return askGemini(messages, image);
+
+    case "anthropic":
+      return askAnthropic(messages, image);
+
+    default:
+      throw new Error(
+        "Geçersiz ATLAS_PROVIDER. openai, gemini veya anthropic kullanın."
+      );
+  }
+}
+
+// --------------------------------------------------
+// WEB RESEARCH
+// --------------------------------------------------
+
+async function searchWeb(query) {
+  if (!CONFIG.tavilyKey) {
+    return {
+      available: false,
+      results: [],
+      message: "Tavily API anahtarı ayarlanmamış."
+    };
+  }
+
+  const response = await fetch(
+    "https://api.tavily.com/search",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        api_key: CONFIG.tavilyKey,
+        query,
+        search_depth: "basic",
+        max_results: 5
+      }),
+      signal: AbortSignal.timeout(30000)
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Web araştırma hatası."
+    );
+  }
+
+  return {
+    available: true,
+    results: (data.results || []).map(item => ({
+      title: item.title,
+      url: item.url,
+      content: item.content,
+      score: item.score
+    }))
+  };
+}
+
+// --------------------------------------------------
+// PROJECT STORAGE
+// --------------------------------------------------
+
+function readProjects() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(PROJECTS_FILE, "utf8")
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveProjects(projects) {
+  fs.writeFileSync(
+    PROJECTS_FILE,
+    JSON.stringify(projects, null, 2)
+  );
+}
+
+function safeProjectId(id) {
+  return /^[a-zA-Z0-9_-]{1,80}$/.test(id);
+}
+
+function getProject(id) {
+  return readProjects().find(project => project.id === id);
+}
+
+// --------------------------------------------------
+// HEALTH AND STATUS
+// --------------------------------------------------
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    success: true,
+    status: "healthy",
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get("/api/status", (req, res) => {
+  res.json({
+    success: true,
+    name: "ATLAS AI",
+    version: "0.7.0",
+    status: "online",
+    provider: CONFIG.provider,
+    model:
+      CONFIG.provider === "openai" ? CONFIG.openaiModel :
+      CONFIG.provider === "gemini" ? CONFIG.geminiModel :
+      CONFIG.anthropicModel,
+    agents: AGENTS.length,
+    capabilities: [
+      "multilingual-chat",
+      "multi-agent",
+      "project-management",
+      "document-analysis",
+      "image-analysis",
+      "web-research",
+      "code-analysis"
+    ]
+  });
+});
+
+app.get("/api/agents", (req, res) => {
+  res.json({
+    success: true,
+    agents: AGENTS
+  });
+});
+
+// --------------------------------------------------
+// PROJECT API
+// --------------------------------------------------
+
+app.get("/api/projects", (req, res) => {
+  res.json({
+    success: true,
+    projects: readProjects()
+  });
+});
+
+app.post("/api/projects", (req, res) => {
+  const name = String(req.body.name || "").trim();
+
+  if (!name || name.length > 120) {
+    return res.status(400).json({
+      success: false,
+      error: "Geçerli bir proje adı girin."
+    });
+  }
+
+  const projects = readProjects();
+
+  const project = {
+    id: crypto.randomUUID(),
+    name,
+    description: String(req.body.description || ""),
+    files: [],
+    memory: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  projects.push(project);
+  saveProjects(projects);
+
+  res.status(201).json({
+    success: true,
+    project
+  });
+});
+
+app.get("/api/projects/:id", (req, res) => {
+  const project = getProject(req.params.id);
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  res.json({
+    success: true,
+    project
+  });
+});
+
+app.delete("/api/projects/:id", (req, res) => {
+  const projects = readProjects();
+  const updated = projects.filter(
+    project => project.id !== req.params.id
+  );
+
+  if (updated.length === projects.length) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  saveProjects(updated);
+
+  res.json({ success: true });
+});
+
+// --------------------------------------------------
+// PROJECT MEMORY
+// --------------------------------------------------
+
+app.get("/api/projects/:id/memory", (req, res) => {
+  const project = getProject(req.params.id);
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  res.json({
+    success: true,
+    memory: project.memory || []
+  });
+});
+
+app.post("/api/projects/:id/memory", (req, res) => {
+  const projects = readProjects();
+  const project = projects.find(
+    p => p.id === req.params.id
+  );
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  const content = String(req.body.content || "").trim();
+
+  if (!content || content.length > 10000) {
+    return res.status(400).json({
+      success: false,
+      error: "Geçerli bir hafıza içeriği girin."
+    });
+  }
+
+  project.memory = project.memory || [];
+  project.memory.push({
+    id: crypto.randomUUID(),
+    content,
+    createdAt: new Date().toISOString()
+  });
+
+  project.updatedAt = new Date().toISOString();
+  saveProjects(projects);
+
+  res.json({
+    success: true,
+    memory: project.memory
+  });
+});
+
+// --------------------------------------------------
+// PROJECT FILES
+// --------------------------------------------------
+
+app.get("/api/projects/:id/files", (req, res) => {
+  const project = getProject(req.params.id);
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  res.json({
+    success: true,
+    files: project.files || []
+  });
+});
+
+app.post(
+  "/api/projects/:id/files",
+  upload.single("file"),
+  (req, res) => {
+    const projects = readProjects();
+    const project = projects.find(
+      p => p.id === req.params.id
+    );
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        error: "Proje bulunamadı."
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        error: "Dosya yüklenmedi."
+      });
+    }
+
+    const file = {
+      id: crypto.randomUUID(),
+      name: path.basename(req.file.originalname),
+      mime: req.file.mimetype,
+      size: req.file.size,
+      data: req.file.buffer.toString("base64"),
+      createdAt: new Date().toISOString()
+    };
+
+    project.files = project.files || [];
+    project.files.push(file);
+    project.updatedAt = new Date().toISOString();
+
+    saveProjects(projects);
+
+    res.status(201).json({
+      success: true,
+      file: {
+        id: file.id,
+        name: file.name,
+        mime: file.mime,
+        size: file.size
+      }
+    });
+  }
+);
+
+app.get("/api/projects/:id/files/:fileId", (req, res) => {
+  const project = getProject(req.params.id);
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  const file = (project.files || []).find(
+    f => f.id === req.params.fileId
+  );
+
+  if (!file) {
+    return res.status(404).json({
+      success: false,
+      error: "Dosya bulunamadı."
+    });
+  }
+
+  res.json({
+    success: true,
+    file: {
+      id: file.id,
+      name: file.name,
+      mime: file.mime,
+      size: file.size,
+      data: file.data
+    }
+  });
+});
+
+app.delete("/api/projects/:id/files/:fileId", (req, res) => {
+  const projects = readProjects();
+  const project = projects.find(
+    p => p.id === req.params.id
+  );
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      error: "Proje bulunamadı."
+    });
+  }
+
+  project.files = (project.files || []).filter(
+    f => f.id !== req.params.fileId
+  );
+
+  project.updatedAt = new Date().toISOString();
+  saveProjects(projects);
+
+  res.json({ success: true });
+});
+
+// --------------------------------------------------
+// DOCUMENT EXTRACTION
+// --------------------------------------------------
+
+async function extractFileText(file) {
+  if (!file) return "";
+
+  const mime = file.mimetype || "";
+  const name = file.originalname || "";
+  const buffer = file.buffer;
+
+  if (
+    mime === "application/pdf" ||
+    name.toLowerCase().endsWith(".pdf")
+  ) {
+    const parsed = await pdfParse(buffer);
+    return parsed.text.slice(0, 50000);
+  }
+
+  if (
+    mime.startsWith("text/") ||
+    /\.(txt|md|js|jsx|ts|tsx|json|html|css|py|java|c|cpp|sql)$/i.test(name)
+  ) {
+    return buffer.toString("utf8").slice(0, 50000);
+  }
+
+  return "";
+}
+
+// --------------------------------------------------
+// WEB SEARCH API
+// --------------------------------------------------
+
+app.post("/api/search", async (req, res) => {
+  try {
+    const query = String(req.body.query || "").trim();
+
+    if (!query) {
+      return res.status(400).json({
+        success: false,
+        error: "Arama metni gerekli."
+      });
+    }
+
+    const result = await searchWeb(query);
+
+    res.json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+app.post("/api/research", async (req, res) => {
+  try {
+    const query = String(req.body.query || "").trim();
+
+    if (!query) {
+      return res.status(400).json({
+        success: false,
+        error: "Araştırma konusu gerekli."
+      });
+    }
+
+    const research = await searchWeb(query);
+
+    if (!research.available) {
+      return res.status(400).json({
+        success: false,
+        error: research.message
+      });
+    }
+
+    const sources = research.results
+      .map((item, index) =>
+        `${index + 1}. ${item.title}\n${item.url}\n${item.content}`
+      )
+      .join("\n\n");
+
+    const answer = await askAI([
+      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "user",
+        content:
+          `Aşağıdaki kaynakları kullanarak araştırma yap.\n` +
+          `Kaynaklarda bulunmayan bilgileri uydurma.\n\n` +
+          `KONU: ${query}\n\nKAYNAKLAR:\n${sources}`
+      }
+    ]);
+
+    res.json({
+      success: true,
+      query,
+      answer,
+      sources: research.results
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// --------------------------------------------------
+// JAVASCRIPT SYNTAX CHECK
+// --------------------------------------------------
+
+app.post("/api/check-js", (req, res) => {
+  try {
+    const code = String(req.body.code || "");
+
+    if (!code || code.length > 100000) {
+      return res.status(400).json({
+        success: false,
+        error: "Kod boş veya çok uzun."
+      });
+    }
+
+    // Compile only. Never execute submitted code.
+    new (require("vm").Script)(code);
+
+    res.json({
+      success: true,
+      valid: true,
+      message: "JavaScript sözdizimi geçerli."
+    });
+  } catch (error) {
+    res.json({
+      success: true,
+      valid: false,
+      error: error.message
+    });
+  }
+});
+
+// --------------------------------------------------
+// MULTI-AGENT CHAT
+// --------------------------------------------------
+
+app.post("/api/chat", upload.single("file"), async (req, res) => {
+  try {
+    const message = String(
+      req.body.message || req.body.prompt || ""
+    ).trim();
+
+    if (!message && !req.file) {
+      return res.status(400).json({
+        success: false,
+        error: "Mesaj veya dosya gerekli."
+      });
+    }
+
+    if (message.length > 30000) {
+      return res.status(400).json({
+        success: false,
+        error: "Mesaj çok uzun."
+      });
+    }
+
+    let fileText = "";
+    let image = null;
+
+    if (req.file) {
+      const mime = req.file.mimetype || "";
+
+      if (mime.startsWith("image/")) {
+        image = {
+          mime,
+          data: req.file.buffer.toString("base64")
+        };
+      } else {
+        fileText = await extractFileText(req.file);
+      }
+    }
+
+    const fullMessage = [
+      message,
+      fileText
+        ? `\n\nDOSYA İÇERİĞİ:\n${fileText}`
+        : ""
+    ].join("");
+
+    const useWeb =
+      req.body.useWeb === true ||
+      req.body.useWeb === "true";
+
+    let webResults = [];
+
+    if (useWeb && message) {
+      const research = await searchWeb(message);
+      webResults = research.results || [];
+    }
+
+    const projectId = req.body.projectId;
+    let projectContext = "";
+
+    if (projectId && safeProjectId(projectId)) {
+      const project = getProject(projectId);
+
+      if (project) {
+        projectContext =
+          "\n\nPROJE: " + project.name +
+          "\nAÇIKLAMA: " + (project.description || "") +
+          "\nPROJE HAFIZASI:\n" +
+          (project.memory || [])
+            .map(item => item.content)
+            .join("\n");
+      }
+    }
+
+    const sourceContext = webResults.length
+      ? "\n\nWEB KAYNAKLARI:\n" +
+        webResults.map((item, index) =>
+          `${index + 1}. ${item.title}\n${item.url}\n${item.content}`
+        ).join("\n\n")
+      : "";
+
+    const conversation = [
+      {
+        role: "system",
+        content: SYSTEM_PROMPT + projectContext
+      },
+      {
+        role: "user",
+        content: fullMessage + sourceContext
+      }
+    ];
+
+    const agentMode =
+      req.body.agentMode === true ||
+      req.body.agentMode === "true";
+
+    let answer;
+    let agentResults = [];
+
+    if (agentMode) {
+      // Multi-agent mode uses several AI calls.
+      // Each call may use API credits.
+
+      const selectedAgents = [
+        "planner",
+        "architect",
+        "analyst",
+        "auditor"
+      ];
+
+      for (const agentId of selectedAgents) {
+        const agent = AGENTS.find(a => a.id === agentId);
+
+        const result = await askAI([
+          {
+            role: "system",
+            content:
+              SYSTEM_PROMPT +
+              `\nYou are the ATLAS ${agent.name} agent. ` +
+              `Your specialty is ${agent.role}. ` +
+              `${agent.description} ` +
+              `Analyze the task from your specialty.`
+          },
+          {
+            role: "user",
+            content: fullMessage + sourceContext
+          }
+        ], image);
+
+        agentResults.push({
+          id: agent.id,
+          name: agent.name,
+          result
+        });
+      }
+
+      const combined = agentResults.map(agent =>
+        `AGENT: ${agent.name}\n${agent.result}`
+      ).join("\n\n");
+
+      answer = await askAI([
+        {
+          role: "system",
+          content:
+            SYSTEM_PROMPT +
+            "\nYou are the ATLAS Coordinator. " +
+            "Combine the agent analyses into one useful answer. " +
+            "Remove contradictions and do not invent facts."
+        },
+        {
+          role: "user",
+          content:
+            `USER REQUEST:\n${fullMessage}\n\n` +
+            `AGENT ANALYSES:\n${combined}`
+        }
+      ], image);
+    } else {
+      answer = await askAI(conversation, image);
+    }
+
+    res.json({
+      success: true,
+      version: "0.7.0",
+      mode: agentMode ? "multi-agent" : "standard",
+      answer,
+      agents: agentResults,
+      sources: webResults
+    });
+
+  } catch (error) {
+    console.error("ATLAS CHAT ERROR:", error);
+
+    res.status(500).json({
+      success: false,
+      error: error.message || "ATLAS AI hatası."
+    });
+  }
+});
+
+// --------------------------------------------------
+// FRONTEND
+// --------------------------------------------------
+
+const PUBLIC_DIR = path.join(ROOT, "public");
+
+if (fs.existsSync(PUBLIC_DIR)) {
+  app.use(express.static(PUBLIC_DIR));
+}
+
+app.get("/", (req, res) => {
+  const indexFile = path.join(PUBLIC_DIR, "index.html");
+
+  if (fs.existsSync(indexFile)) {
+    return res.sendFile(indexFile);
+  }
+
+  res.send(`
+    <h1>ATLAS AI V0.7</h1>
+    <p>Backend çalışıyor.</p>
+    <p><a href="/api/status">API Status</a></p>
+  `);
+});
+
+// --------------------------------------------------
+// ERROR HANDLING
+// --------------------------------------------------
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    error: "İstenen adres bulunamadı."
+  });
+});
+
+app.use((error, req, res, next) => {
+  console.error("SERVER ERROR:", error);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  res.status(500).json({
+    success: false,
+    error: "Sunucu tarafında beklenmeyen bir hata oluştu."
+  });
+});
+
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
+
+if (require.main === module) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log("--------------------------------");
+    console.log("ATLAS AI V0.7");
+    console.log(`Server: http://localhost:${PORT}`);
+    console.log(`Provider: ${CONFIG.provider}`);
+    console.log("Status: ONLINE");
+    console.log("--------------------------------");
+  });
+}
+
+module.exports = app;
