@@ -1086,7 +1086,7 @@ app.post("/api/chat", upload.single("file"), async (req, res) => {
 // FRONTEND
 // --------------------------------------------------
 
-const PUBLIC_DIR = path.join(ROOT, "public");
+const PUBLIC_DIR = ROOT;
 
 console.log("PUBLIC DIRECTORY:", PUBLIC_DIR);
 console.log("INDEX EXISTS:", fs.existsSync(path.join(PUBLIC_DIR, "index.html")));
