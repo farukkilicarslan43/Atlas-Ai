@@ -360,6 +360,37 @@ async function askAnthropic(messages, image) {
     .join("") || "";
 }
 
+async function askGroq(messages) {
+  if (!CONFIG.groqKey) {
+    throw new Error("GROQ_API_KEY ayarlanmamış.");
+  }
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${CONFIG.groqKey}`
+      },
+      body: JSON.stringify({
+        model: CONFIG.groqModel,
+        messages,
+        temperature: 0.7
+      }),
+      signal: AbortSignal.timeout(120000)
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || "Groq API hatası.");
+  }
+
+  return data.choices?.[0]?.message?.content || "";
+}
+
 // --------------------------------------------------
 // AI PROVIDER ROUTER
 // --------------------------------------------------
