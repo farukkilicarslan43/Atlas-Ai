@@ -325,6 +325,22 @@ test("local developer editor and interactive analytics libraries are bundled", (
 });
 
 
+test("standard chat uses authenticated server-sent streaming while advanced chat keeps the full endpoint", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const start = server.indexOf('app.post("/api/chat/stream"');
+  const end = server.indexOf("// CONVERSATIONS: persistent chat history", start);
+  const route = server.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /requireLogin, requirePlanFeature\(null\)/);
+  assert.match(route, /streamOpenAICompatible/);
+  assert.match(route, /recordUserUsage/);
+  assert.match(app, /async function streamChat\(message, waitNode\)/);
+  assert.match(app, /const canStream = !file/);
+  assert.match(app, /!\$\("#useWeb"\)\?\.checked/);
+  assert.match(app, /\$\("#mode"\)\?\.value !== "team"/);
+  assert.match(app, /data = await api\("\/api\/chat"/);
+});
 test("ATLAS 5.0 automatically fails over across configured providers without exposing upstream errors", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   assert.match(server, /function getAvailableProviderOrder\(preferredProvider = null\)/);
