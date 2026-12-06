@@ -406,3 +406,14 @@ CREATE INDEX IF NOT EXISTS idx_atlas_task_runs_user
   ON atlas_task_runs(user_id,started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_atlas_task_runs_task
   ON atlas_task_runs(task_id,started_at DESC);
+
+
+-- Google integrations: refresh tokens are AES-GCM encrypted by the application.
+CREATE TABLE IF NOT EXISTS atlas_google_connections (
+  user_id UUID PRIMARY KEY REFERENCES atlas_users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  refresh_token_encrypted TEXT NOT NULL,
+  scopes JSONB NOT NULL DEFAULT '[]'::jsonb,
+  connected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
