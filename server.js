@@ -1927,7 +1927,7 @@ app.get("/api/openapi.json",(req,res)=>{
 // Workflow/task API
 app.get("/api/workflows",requireLogin,async(req,res)=>{
   try{
-    const q=await query(`SELECT id,title AS name,description,status,assigned_agent,created_at,updated_at
+    const q=await query(`SELECT id,title AS name,description,status,assigned_agent,attempt_count,max_attempts,last_error,started_at,completed_at,created_at,updated_at
       FROM atlas_tasks WHERE project_id IN (SELECT id FROM atlas_projects WHERE user_id=$1)
       ORDER BY created_at DESC LIMIT 100`,[req.session.user.id]);
     res.json({success:true,workflows:q.rows});
