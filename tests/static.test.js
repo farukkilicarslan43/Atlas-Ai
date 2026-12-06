@@ -420,3 +420,27 @@ test("ATLAS 6.0 scheduled automation worker uses durable PostgreSQL claims", () 
   assert.match(schema, /idx_atlas_automations_due/);
   assert.match(schema, /BETWEEN 15 AND 10080/);
 });
+
+
+test("ATLAS 6.1 durable task queue is integrated with ownership, retries and run history", () => {
+  const worker = fs.readFileSync(path.join(root, "task-worker.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const pkg = fs.readFileSync(path.join(root, "package.json"), "utf8");
+  assert.match(worker, /FOR UPDATE OF t SKIP LOCKED/);
+  assert.match(worker, /atlas_task_runs/);
+  assert.match(worker, /attempt_count<job.max_attempts/);
+  assert.match(worker, /status='running'/);
+  assert.match(server, /createTaskWorker/);
+  assert.match(server, /taskWorker.start\(\)/);
+  for (const route of [
+    "/api/workflows/:id/queue",
+    "/api/workflows/:id/runs",
+    "/api/workflows/:id/retry",
+  ]) assert.ok(server.includes(route), `Missing ${route}`);
+  assert.match(server, /durableTaskQueue: true/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS atlas_task_runs/);
+  assert.match(schema, /idx_atlas_tasks_queue/);
+  assert.match(pkg, /"version": "6.1.0"/);
+  assert.match(pkg, /node --check task-worker.js/);
+});
