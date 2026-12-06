@@ -362,3 +362,15 @@ CREATE INDEX IF NOT EXISTS idx_atlas_model_profiles_user ON atlas_model_profiles
 CREATE INDEX IF NOT EXISTS idx_atlas_eval_suites_user ON atlas_eval_suites(user_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_atlas_eval_cases_suite ON atlas_eval_cases(suite_id, position);
 CREATE INDEX IF NOT EXISTS idx_atlas_eval_runs_user ON atlas_eval_runs(user_id, started_at DESC);
+
+
+-- ATLAS 6.0: durable scheduled automation support.
+ALTER TABLE atlas_automations
+  ADD COLUMN IF NOT EXISTS schedule_interval_minutes INTEGER,
+  ADD COLUMN IF NOT EXISTS next_run_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS last_run_at TIMESTAMPTZ;
+ALTER TABLE atlas_automations DROP CONSTRAINT IF EXISTS atlas_automations_schedule_interval_check;
+ALTER TABLE atlas_automations ADD CONSTRAINT atlas_automations_schedule_interval_check
+  CHECK (schedule_interval_minutes IS NULL OR schedule_interval_minutes BETWEEN 15 AND 10080);
+CREATE INDEX IF NOT EXISTS idx_atlas_automations_due ON atlas_automations(next_run_at)
+  WHERE enabled=TRUE AND trigger_type='interval';
