@@ -1,8 +1,8 @@
 {
   "name": "atlas-ai",
-  "version": "4.1.0",
+  "version": "5.0.0-preview.1",
   "private": true,
-  "description": "ATLAS AI 4.0 Automation and AI workspace, agent and developer platform",
+  "description": "ATLAS AI unified intelligence and developer platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
