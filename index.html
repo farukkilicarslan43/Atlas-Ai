@@ -10,7 +10,7 @@
   <title>ATLAS AI · Workspace</title>
   <link rel="stylesheet" href="/style.css?v=5.0.2">
   <link rel="stylesheet" href="/atlas-6.css?v=6.0.2">
-  <link rel="stylesheet" href="/atlas-7.css?v=7.0.0">\n  <link rel="stylesheet" href="/atlas-8.css?v=8.0.0">
+  <link rel="stylesheet" href="/atlas-7.css?v=7.0.0">\n  <link rel="stylesheet" href="/atlas-8.css?v=8.1.0">
   <link rel="stylesheet" href="/vendor/codemirror/lib/codemirror.css">
   <link rel="stylesheet" href="/vendor/codemirror/theme/dracula.css">
 </head>
@@ -18,19 +18,16 @@
 
 <header>
   <button id="openMenu" class="mobileOnly menuToggle" type="button" aria-label="Menüyü aç">☰</button>
-  <div class="brand">
-    <div class="logo"><span>A</span><i></i></div>
-    <div>
-      <b>ATLAS</b>
-      <small>INTELLIGENCE WORKSPACE</small>
-    </div>
-  </div>
+  <div class="brand"><div class="logo"><span>A</span><i></i></div><div><b>ATLAS</b><small>INTELLIGENCE WORKSPACE</small></div></div>
   <div class="right">
-    <span class="topbarProduct">PERSONAL WORKSPACE</span><span id="connection" class="pill"><i></i> Bağlantı kontrol ediliyor</span><button class="accountShortcut" data-go="apicenter" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Hesap</span></button>
-    <button id="lang" type="button">TR</button>
+    <span class="topbarProduct">PERSONAL WORKSPACE</span>
+    <button id="commandSearch" class="commandSearch" type="button" aria-haspopup="dialog" aria-controls="commandPalette"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Komut ara...</span><kbd>Ctrl K</kbd></button>
+    <span id="connection" class="pill"><i></i> Bağlantı kontrol ediliyor</span>
+    <button class="accountShortcut" data-go="apicenter" type="button" aria-label="Hesap ve API merkezi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Hesap</span><b aria-hidden="true">⌄</b></button>
   </div>
 </header>
 
+<div id="commandPalette" class="commandPalette" role="dialog" aria-modal="true" aria-label="ATLAS komut menüsü" hidden><div class="commandPanel"><div class="commandInputWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="commandInput" type="search" placeholder="Bir sayfa veya araç ara..." autocomplete="off"><kbd>ESC</kbd></div><div class="commandCaption">HIZLI GEÇİŞ</div><div id="commandResults" class="commandResults"></div><div class="commandFoot"><span>↑ ↓ gezin</span><span>Enter aç</span><span>ESC kapat</span></div></div></div>
 <div class="layout">
   <aside id="atlasSidebar">
     <div class="sideTop"><div class="label">WORKSPACE</div><button id="closeMenu" class="mobileOnly" type="button" aria-label="Menüyü kapat">✕</button></div>
