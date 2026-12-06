@@ -1420,7 +1420,7 @@ app.post("/api/chat/stream", requireLogin, requirePlanFeature(null), async (req,
         context+=`\nPROJECT: ${project.name}\nDESCRIPTION: ${project.description||""}\nPROJECT MEMORY:\n${memories.rows.map(x=>x.content).join("\n")}`;
       }
     }
-    const terms=[...new Set(message.toLowerCase().match(/[\\p{L}\\p{N}]{4,}/gu)||[])].slice(0,5);
+    const terms=[...new Set(message.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[])].slice(0,5);
     if(terms.length){
       const clauses=terms.map((_,i)=>`(title ILIKE ${i+2} OR content ILIKE ${i+2})`).join(" OR ");
       const values=[req.session.user.id,...terms.map(t=>`%${t.slice(0,48)}%`)];
