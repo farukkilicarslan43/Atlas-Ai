@@ -64,8 +64,7 @@ function add(label, content, kind = "") {
 async function status() {
   try {
     const data = await api("/api/status");
-    const connected = data.connected === true ||
-      (data.status === "online" && data.provider);
+    const connected = data.status === "online" && data.engine === "ATLAS Core";
 
     setText(
       "#connection",
