@@ -464,7 +464,7 @@ test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing 
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(root, "atlas-8.css"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.ok(html.includes("/atlas-8.css?v=8.1.0"));
+  assert.ok(html.includes("/atlas-8.css?v=8.2.0"));
   assert.ok(html.includes('id="commandPalette"'));
   assert.ok(html.includes('id="commandSearch"'));
   assert.ok(!html.includes('id="lang"'));
