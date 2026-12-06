@@ -161,7 +161,15 @@ const DEFAULT_AGENTS = [
 
 async function initializeDatabase() {
   await connectDatabase();
+const fs = require("fs");
+const path = require("path");
 
+const schema = fs.readFileSync(
+  path.join(__dirname, "db", "schema.sql"),
+  "utf8"
+);
+
+await query(schema);
   for (const agent of DEFAULT_AGENTS) {
     await query(
       `INSERT INTO atlas_agents
