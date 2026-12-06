@@ -25,7 +25,7 @@
     <button id="commandSearch" class="commandSearch" type="button" aria-haspopup="dialog" aria-controls="commandPalette"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Sayfa veya araç ara</span><kbd>Ctrl K</kbd></button>
     <span id="connection" class="pill"><i></i> Bağlantı kontrol ediliyor</span>
     <div class="profileWrap"><button id="profileToggle" class="profileToggle" type="button" aria-expanded="false" aria-controls="profileMenu"><span class="profileAvatar">A</span><span class="profileIdentity"><b>Hesabım</b><small>Profil ve ayarlar</small></span><span class="workspaceChevron">⌄</span></button>
-      <div id="profileMenu" class="profileMenu" hidden><div class="profileMenuHead"><span class="profileAvatar">A</span><span><b>ATLAS hesabı</b><small>Hesap işlemleri</small></span></div><button type="button" data-go="apicenter">Hesap ve API merkezi <span>↗</span></button><button type="button" data-go="settings">Sistem ayarları <span>↗</span></button></div>
+      <div id="profileMenu" class="profileMenu" hidden><div class="profileMenuHead"><span class="profileAvatar">A</span><span><b>ATLAS hesabı</b><small>Hesap işlemleri</small></span></div><button type="button" data-go="apicenter">Hesap ve API merkezi <span>↗</span></button><button type="button" data-go="settings">Sistem ayarları <span>↗</span></button><button type="button" data-go="integrations">Bağlantılar <span>↗</span></button></div>
     </div>
   </div>
 </header>
@@ -51,6 +51,7 @@
     <button class="nav" data-tab="marketplace"><svg class="navIcon" viewBox="0 0 24 24"><path d="M3 9h18l-1.5-6h-15zM5 9v12h14V9"/></svg><span>Ajan Marketi</span></button>
   </div>
   <div class="sidebarSection"><div class="sidebarSectionTitle">ZEKÂ VE ARAŞTIRMA</div>
+    <button class="nav" data-tab="integrations"><svg class="navIcon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg><span>Bağlantılar</span></button>
     <button class="nav" data-tab="search"><svg class="navIcon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Araştırma Merkezi</span></button>
     <button class="nav" data-tab="reports"><svg class="navIcon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Araştırma Raporları</span></button>
     <button class="nav" data-tab="evaluations"><svg class="navIcon" viewBox="0 0 24 24"><path d="M9 3h6M10 3v7l-5.5 9.2A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-2.8L14 10V3"/></svg><span>Prompt Değerlendirme</span></button>
@@ -111,6 +112,17 @@
       <div class="panel"><div class="panelTitle"><h3>Günlük istek hacmi</h3><span>REQUESTS / DAY</span></div><div id="analyticsChart" class="barChart"><p>Analitik verisi yükleniyor...</p></div></div><div class="panel"><div class="panelTitle"><h3>Model kırılımı</h3><span>PROVIDER / MODEL</span></div><div id="analyticsModelsList" class="workspaceList">Yükleniyor...</div></div>
     </section>
 
+    <section id="integrations" class="view">
+      <div class="pageHead"><div><div class="eyebrow">CONNECTED WORKSPACE</div><h2>Hesap bağlantıları</h2><p>ATLAS'ın kullanabileceği harici servisleri açık izinlerle yönet.</p></div></div>
+      <div class="integrationGrid">
+        <article class="integrationCard">
+          <div class="integrationIcon">G</div><div class="integrationCopy"><span class="eyebrow">GOOGLE WORKSPACE</span><h3>Gmail</h3><p>Son gelen e-postalarını ATLAS sohbetlerinde bağlam olarak kullan. Bağlantı salt okunurdur; e-posta gönderme, silme veya değiştirme izni verilmez.</p><div id="gmailConnectionStatus" class="integrationStatus">Bağlantı durumu kontrol ediliyor…</div></div>
+          <div class="integrationActions"><button id="connectGmail" class="primaryBtn" type="button">Google hesabını bağla</button><button id="disconnectGmail" type="button" hidden>Bağlantıyı kes</button></div>
+        </article>
+        <div class="panel integrationSecurity"><h3>Güvenlik ve izinler</h3><ul><li>Google OAuth üzerinden kendi hesabınla onay verirsin.</li><li>Yalnızca Gmail okuma izni istenir.</li><li>Yenileme anahtarı sunucuda şifreli saklanır.</li><li>Gmail içeriği yalnızca sohbette “Gmail bağlamı” seçildiğinde modele gönderilir.</li><li>Bağlantıyı istediğin zaman buradan kesebilirsin.</li></ul><small>Bağlantı için Google Cloud OAuth istemcisi ve ATLAS sunucu anahtarlarının yapılandırılması gerekir.</small></div>
+      </div>
+    </section>
+
     <section id="billing" class="view">
       <div class="pageHead billingHead"><div><div class="eyebrow">ATLAS MEMBERSHIP</div><h2>Abonelik ve planlar</h2><p>Kullanımını yönet, ihtiyacına uygun paketi seç.</p></div><div id="billingCurrent" class="currentPlan">Abonelik bilgisi yükleniyor…</div></div>
       <div class="billingUsage panel"><div><small>BU AYKİ KULLANIM</small><b id="billingUsageText">—</b><span id="billingUsageSub">Giriş yapman gerekiyor.</span></div><div class="usageTrack"><i id="billingUsageBar"></i></div></div>
@@ -121,6 +133,7 @@
     </section>
 
     <section id="chat" class="view">
+      <div class="chatWorkspace"><div class="chatMain">
       <div class="hero">
         <div class="orb">A</div>
         <div class="eyebrow">ATLAS / AI KOMUTA MERKEZİ</div>
@@ -144,13 +157,19 @@
             <button class="tool" id="speakLast" type="button" title="Son ATLAS yanıtını seslendir">🔊 Yanıtı dinle</button>
             <span id="voiceStatus" class="voiceStatus" role="status" aria-live="polite">Sesli mod kapalı</span>
             <select id="chatModelProfile" title="Kullanılacak model profili"><option value="">Varsayılan model</option></select>
-            <select id="mode"><option value="team">Ajan takımı</option><option value="quick">Hızlı yanıt</option></select>
+            <select id="mode"><option value="quick" selected>Hızlı sohbet</option><option value="team">Ajan takımı · Plus</option></select>
             <label class="tool"><input type="checkbox" id="useWeb"> Web araştırması</label>
+            <label class="tool" title="Bağlı Gmail hesabından en fazla beş son gelen e-posta bağlama eklenir."><input type="checkbox" id="useGmail" disabled> Gmail bağlamı</label>
           </div>
           <button id="send" type="button">Gönder ↑</button>
         </div>
       </div>
       <div class="hint">ATLAS AI · Çoklu ajan sistemi · Sesli çalışma alanı · Kod denetimi kodu çalıştırmaz.</div>
+      </div><aside class="chatContextRail">
+        <div class="chatRailCard"><span class="chatRailEyebrow">WORKSPACE</span><h3>Çalışma modu</h3><p>Günlük konuşmalar hızlı modda çalışır. Uzman ajan takımını gerektiğinde kendin seçebilirsin.</p><button class="chatRailButton" data-go="studio">Ajan stüdyosunu aç ↗</button></div>
+        <div class="chatRailCard"><span class="chatRailEyebrow">CONNECTED DATA</span><h3>Gmail bağlantısı</h3><div class="chatRailStatus"><i></i><span id="gmailRailStatus">Bağlantı kontrol ediliyor</span></div><p>Gmail bağlamı yalnızca sen açtığında sohbete eklenir.</p><button class="chatRailButton" data-go="integrations">Bağlantıları yönet ↗</button></div>
+        <div class="chatRailCard"><span class="chatRailEyebrow">TOOLS</span><h3>Bu çalışma alanında</h3><div class="chatToolList"><span>Dosya ve belge analizi</span><span>Model profilleri ve yönlendirme</span><span>Tarayıcı tabanlı sesli sohbet</span><span>İsteğe bağlı Gmail bağlamı</span></div></div>
+      </aside></div>
     </section>
 
     <!-- AI STUDIO -->
