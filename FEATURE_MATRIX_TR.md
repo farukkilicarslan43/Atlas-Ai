@@ -59,3 +59,10 @@ Bu belge, arayüzde görünen bir özelliğin gerçekten hangi seviyede çalış
 | Code editor | Working in browser | Locally bundled CodeMirror with syntax modes, line numbers and bracket helpers; does not execute user code. |
 | Interactive analytics | Working with stored usage data | Locally bundled Plotly charts for requests and token volume. |
 | Local typography | Bundled | Noto Sans and Noto Mono fonts; license notice included. |
+
+
+## ATLAS 6.0 additions
+
+| Module | Status | Notes |
+|---|---|---|
+| Durable scheduled automation | Working with configured AI provider | PostgreSQL-backed interval scheduler, 15 minutes to 7 days, persistent next-run timestamps, run history, multi-replica-safe row claims with SKIP LOCKED. Jobs run only while at least one app replica is online. |
