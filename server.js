@@ -1947,13 +1947,15 @@ app.post("/api/workflows",requireLogin,async(req,res)=>{
 });
 app.post("/api/workflows/:id/queue",requireLogin,async(req,res)=>{
   try{
-    const q=await query(`UPDATE atlas_tasks t SET status='queued',attempt_count=0,max_attempts=LEAST(10,GREATEST(1,COALESCE($1,max_attempts))),
+    const maxAttempts=req.body.maxAttempts===undefined?null:Number.parseInt(req.body.maxAttempts,10);
+    if(maxAttempts!==null&&(!Number.isInteger(maxAttempts)||maxAttempts<1||maxAttempts>10))
+      return res.status(400).json({success:false,error:"Deneme sayısı 1 ile 10 arasında olmalı."});
+    const q=await query(`UPDATE atlas_tasks t SET status='queued',attempt_count=0,max_attempts=COALESCE($1,max_attempts),
       next_run_at=NOW(),started_at=NULL,completed_at=NULL,last_error=NULL,updated_at=NOW()
       WHERE t.id=$2 AND t.project_id IN (SELECT id FROM atlas_projects WHERE user_id=$3)
         AND t.status NOT IN ('running')
       RETURNING t.*`,[
-      req.body.maxAttempts===undefined?null:Number.parseInt(req.body.maxAttempts,10),
-      req.params.id,req.session.user.id
+      maxAttempts,req.params.id,req.session.user.id
     ]);
     if(!q.rows[0])return res.status(404).json({success:false,error:"Görev bulunamadı veya şu anda çalışıyor."});
     res.status(202).json({success:true,queued:true,workflow:q.rows[0]});
