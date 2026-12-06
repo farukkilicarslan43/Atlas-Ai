@@ -846,7 +846,7 @@ app.get("/api/status", async (req, res) => {
     res.json({
       success: true,
       name: "ATLAS AI",
-      version: "6.0.0",
+      version: "6.1.0",
       status: "online",
       engine: "ATLAS Core",
       routing: "automatic",
@@ -2379,7 +2379,7 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log("--------------------------------");
-      console.log("ATLAS AI 6.0");
+      console.log("ATLAS AI 6.1");
       console.log("Database: CONNECTED");
       console.log("Provider:", CONFIG.provider);
       console.log("Model:", getModel());
