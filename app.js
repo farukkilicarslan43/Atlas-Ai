@@ -107,7 +107,7 @@ async function streamChat(message, waitNode) {
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || \`Akış bağlantısı kurulamadı: \${response.status}\`);
+    throw new Error(error.error || `Akış bağlantısı kurulamadı: ${response.status}`);
   }
   if (!response.body) throw new Error("Tarayıcı yanıt akışını desteklemiyor.");
 
