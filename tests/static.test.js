@@ -404,3 +404,17 @@ test("ATLAS 5.0 has a non-destructive premium design layer and voice controls", 
   assert.match(app, /SpeechRecognition/);
   assert.match(app, /speechSynthesis/);
 });
+
+test("ATLAS 6.0 scheduled automation worker uses durable PostgreSQL claims", () => {
+  const worker = fs.readFileSync(path.join(root, "automation-worker.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  assert.match(worker, /FOR UPDATE SKIP LOCKED/);
+  assert.match(worker, /next_run_at/);
+  assert.match(worker, /atlas_automation_runs/);
+  assert.match(server, /createAutomationWorker/);
+  assert.match(server, /automationWorker\.start\(\)/);
+  assert.match(server, /schedule_interval_minutes/);
+  assert.match(schema, /idx_atlas_automations_due/);
+  assert.match(schema, /BETWEEN 15 AND 10080/);
+});
