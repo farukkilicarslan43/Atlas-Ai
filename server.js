@@ -1,6 +1,6 @@
 
 /**
- * ATLAS AI 4.1
+ * ATLAS AI 6.0
  * PostgreSQL + Multi-Provider + Multi-Agent + Subscription Platform
  * Node.js 20+ | CommonJS
  */
@@ -2332,7 +2332,7 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log("--------------------------------");
-      console.log("ATLAS AI 4.0");
+      console.log("ATLAS AI 6.0");
       console.log("Database: CONNECTED");
       console.log("Provider:", CONFIG.provider);
       console.log("Model:", getModel());
