@@ -121,7 +121,7 @@ test("admin subscription review is role protected", () => {
   const route = server.slice(
     server.indexOf('app.post("/api/admin/subscription-requests/:id/review"')
   );
-  assert.match(route, /req\.session\.user\.role!=="admin"/);
+  assert.match(route, /isPrivilegedUser\(req\)/);
   assert.match(route, /\["approved","rejected"\]/);
 });
 
