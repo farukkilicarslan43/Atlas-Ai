@@ -374,3 +374,35 @@ ALTER TABLE atlas_automations ADD CONSTRAINT atlas_automations_schedule_interval
   CHECK (schedule_interval_minutes IS NULL OR schedule_interval_minutes BETWEEN 15 AND 10080);
 CREATE INDEX IF NOT EXISTS idx_atlas_automations_due ON atlas_automations(next_run_at)
   WHERE enabled=TRUE AND trigger_type='interval';
+
+
+-- ATLAS 6.1: durable project task queue and execution history.
+ALTER TABLE atlas_tasks
+  ADD COLUMN IF NOT EXISTS attempt_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS max_attempts INTEGER NOT NULL DEFAULT 3,
+  ADD COLUMN IF NOT EXISTS next_run_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS last_error TEXT;
+ALTER TABLE atlas_tasks DROP CONSTRAINT IF EXISTS atlas_tasks_attempts_check;
+ALTER TABLE atlas_tasks ADD CONSTRAINT atlas_tasks_attempts_check
+  CHECK (attempt_count >= 0 AND max_attempts BETWEEN 1 AND 10);
+CREATE INDEX IF NOT EXISTS idx_atlas_tasks_queue
+  ON atlas_tasks(status,next_run_at,created_at)
+  WHERE status='queued';
+
+CREATE TABLE IF NOT EXISTS atlas_task_runs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id UUID NOT NULL REFERENCES atlas_tasks(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES atlas_users(id) ON DELETE CASCADE,
+  attempt INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'running',
+  output TEXT,
+  error TEXT,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  finished_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_atlas_task_runs_user
+  ON atlas_task_runs(user_id,started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_atlas_task_runs_task
+  ON atlas_task_runs(task_id,started_at DESC);
