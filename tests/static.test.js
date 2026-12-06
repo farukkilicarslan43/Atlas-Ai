@@ -414,6 +414,8 @@ test("ATLAS 6.0 scheduled automation worker uses durable PostgreSQL claims", () 
   assert.match(worker, /atlas_automation_runs/);
   assert.match(server, /createAutomationWorker/);
   assert.match(server, /automationWorker\.start\(\)/);
+  assert.match(server, /scheduledAutomations: true/);
+  assert.match(fs.readFileSync(path.join(root, "package.json"), "utf8"), /"version": "6.0.0"/);
   assert.match(server, /schedule_interval_minutes/);
   assert.match(schema, /idx_atlas_automations_due/);
   assert.match(schema, /BETWEEN 15 AND 10080/);
