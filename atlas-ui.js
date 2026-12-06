@@ -29,12 +29,13 @@
     try {
       const [s, u] = await Promise.all([request('/api/status'), request('/api/health').catch(() => ({}))]);
       say('#dashStatus', s.status === 'online' ? 'ATLAS çevrimiçi' : 'Durum kontrol edildi');
-      say('#dashProvider', s.provider || 'Yapılandırılmadı');
-      say('#dashModel', s.model || 'Model bilgisi yok');
+      say('#dashProvider', s.engine || 'ATLAS Core');
+      say('#dashModel', s.routing === 'automatic' ? 'Akıllı model yönlendirme' : 'Model motoru hazır');
       say('#dashAgents', s.agents ?? '—');
       say('#dashDatabase', s.database || (u.status === 'healthy' ? 'Sağlıklı' : 'Kontrol edilemedi'));
-      say('#systemDetails', `Sürüm: ${s.version || 'bilinmiyor'}\nDurum: ${s.status || 'bilinmiyor'}\nSağlayıcı: ${s.provider || 'yok'}\nModel: ${s.model || 'yok'}\nVeritabanı: ${s.database || 'bilgi verilmedi'}\nYetenekler: ${(s.capabilities || []).join(', ') || '—'}`);
-      const conn = $('#connection'); if (conn) conn.textContent = `${s.provider || 'ATLAS'} · ${s.status || 'Kontrol edildi'}`;
+      const capabilityNames = Object.entries(s.capabilities || {}).filter(([, enabled]) => enabled === true).map(([name]) => name);
+      say('#systemDetails', `Sürüm: ${s.version || 'bilinmiyor'}\nDurum: ${s.status || 'bilinmiyor'}\nMotor: ${s.engine || 'ATLAS Core'}\nYönlendirme: ${s.routing || 'otomatik'}\nVeritabanı: ${s.database || 'bilgi verilmedi'}\nEtkin modüller: ${capabilityNames.join(', ') || '—'}`);
+      const conn = $('#connection'); if (conn) conn.textContent = `ATLAS · ${s.status || 'Kontrol edildi'}`;
     } catch (e) { say('#dashStatus', 'Sunucuya ulaşılamıyor'); say('#systemDetails', e.message); }
   }
   async function loadConversations() {
