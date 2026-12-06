@@ -1332,7 +1332,7 @@ app.post("/api/chat", requireLogin, requirePlanFeature(null), upload.single("fil
     await recordUserUsage(req.session.user.id, Math.ceil(fullMessage.length / 4), Math.ceil(answer.length / 4), routeOptions.usedProvider || CONFIG.provider, routeOptions.usedModel || getModel());
     res.json({
       success: true,
-      version: "4.1.0",
+      version: "5.0.0-preview.1",
       mode: agentMode ? "multi-agent" : "standard",
       modelProfile: {provider:routeOptions.usedProvider || CONFIG.provider,model:routeOptions.usedModel || getModel()},
       answer,
