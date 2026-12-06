@@ -47,7 +47,7 @@ Bu belge, arayüzde görünen bir özelliğin gerçekten hangi seviyede çalış
 | Knowledge search | Working | User-scoped PostgreSQL text search; not vector/RAG retrieval |
 | API Playground | Working with a valid ATLAS API key | Calls OpenAI-compatible chat and model endpoints; key stays in page memory |
 | Real-time voice model | Not connected | Existing browser speech recognition/synthesis remains available |
-| Scheduled automations | Not active | No scheduler/worker in this release |
+| Scheduled automations | Working in ATLAS 6.0 | PostgreSQL-backed interval scheduler; see ATLAS 6.0 additions below |
 
 
 ## ATLAS 4.1 additions
