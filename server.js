@@ -6,7 +6,7 @@
  */
 
 require("dotenv").config();
-
+const { connectDatabase } = require("./database");
 const express = require("express");
 const multer = require("multer");
 const pdfParse = require("pdf-parse");
