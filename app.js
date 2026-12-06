@@ -107,7 +107,7 @@ async function streamChat(message, waitNode) {
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || `Akış bağlantısı kurulamadı: ${response.status}`);
+    throw new Error(error.error || \`Akış bağlantısı kurulamadı: \${response.status}\`);
   }
   if (!response.body) throw new Error("Tarayıcı yanıt akışını desteklemiyor.");
 
@@ -118,10 +118,10 @@ async function streamChat(message, waitNode) {
   let answer = "";
 
   const consume = eventBlock => {
-    const data = eventBlock.split(/\\r?\\n/)
+    const data = eventBlock.split(/\r?\n/)
       .filter(line => line.startsWith("data:"))
       .map(line => line.slice(5).trim())
-      .join("\\n");
+      .join("\n");
     if (!data || data === "[DONE]") return;
     try {
       const chunk = JSON.parse(data);
@@ -142,7 +142,7 @@ async function streamChat(message, waitNode) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const blocks = buffer.split(/\\r?\\n\\r?\\n/);
+      const blocks = buffer.split(/\r?\n\r?\n/);
       buffer = blocks.pop() || "";
       blocks.forEach(consume);
     }
