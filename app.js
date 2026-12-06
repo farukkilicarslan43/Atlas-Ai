@@ -835,5 +835,42 @@ $("#createApiKey")?.addEventListener("click", async () => {
   } catch(e) { setText("#authMessage", e.message); }
 });
 
+// Show whether Google sign-in is configured on the server.
+fetch("/api/auth/google/status").then(r => r.json()).then(status => {
+  const link = document.querySelector(".googleAuth");
+  if (!link) return;
+  if (!status.enabled) {
+    link.classList.add("isUnavailable");
+    link.setAttribute("aria-disabled", "true");
+    link.title = "Google OAuth bilgileri Railway ortam değişkenlerine eklenmeli.";
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      setText("#authMessage", "Google girişi için GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET değerleri Railway'e eklenmeli.");
+    });
+  }
+}).catch(() => {});
+
+// OAuth callback feedback; never expose provider tokens in the browser URL.
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const error = params.get("authError");
+  if (params.get("auth") === "google_success") setText("#authMessage", "Google hesabınla giriş başarılı.");
+  if (error) {
+    const messages = {
+      google_not_configured: "Google girişi henüz sunucuda yapılandırılmadı.",
+      google_state_invalid: "Google oturum doğrulaması başarısız. Tekrar dene.",
+      google_cancelled: "Google girişi iptal edildi.",
+      account_disabled: "Bu hesap devre dışı bırakılmış.",
+      google_failed: "Google ile giriş tamamlanamadı. Sunucu ayarlarını kontrol edin.",
+      session_error: "Oturum oluşturulamadı. Tekrar dene."
+    };
+    setText("#authMessage", messages[error] || "Giriş tamamlanamadı.");
+  }
+  if (error || params.has("auth")) {
+    document.querySelector('[data-tab="apicenter"]')?.click();
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+})();
+
 const originalSwitchTab = switchTab;
 switchTab = function(id) { originalSwitchTab(id); if (id === "apicenter") refreshApiCenter(); };

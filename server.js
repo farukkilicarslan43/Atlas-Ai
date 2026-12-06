@@ -505,6 +505,93 @@ async function runAgent(agent, task, context = "") {
 // AUTHENTICATION
 // --------------------------------------------------
 
+// Google OAuth 2.0 (optional; enabled when both credentials are configured)
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
+function googleCallbackUrl(req) {
+  if (process.env.GOOGLE_CALLBACK_URL) return process.env.GOOGLE_CALLBACK_URL;
+  return `${req.protocol}://${req.get("host")}/api/auth/google/callback`;
+}
+app.get("/api/auth/google/status", (req, res) => {
+  res.json({ enabled: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) });
+});
+app.get("/api/auth/google", (req, res) => {
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+    return res.redirect("/?authError=google_not_configured");
+  }
+  const state = crypto.randomBytes(32).toString("hex");
+  req.session.googleOAuthState = state;
+  req.session.save(error => {
+    if (error) return res.redirect("/?authError=session_error");
+    const params = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID,
+      redirect_uri: googleCallbackUrl(req),
+      response_type: "code",
+      scope: "openid email profile",
+      state,
+      prompt: "select_account"
+    });
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  });
+});
+app.get("/api/auth/google/callback", async (req, res) => {
+  try {
+    const state = String(req.query.state || "");
+    const expected = req.session.googleOAuthState;
+    delete req.session.googleOAuthState;
+    if (!expected || !state || Buffer.byteLength(state) !== Buffer.byteLength(expected) || !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(expected))) {
+      return res.redirect("/?authError=google_state_invalid");
+    }
+    if (req.query.error || !req.query.code) return res.redirect("/?authError=google_cancelled");
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: String(req.query.code),
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: googleCallbackUrl(req),
+        grant_type: "authorization_code"
+      })
+    });
+    const tokens = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokens.access_token) throw new Error("Google token exchange failed");
+    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { authorization: `Bearer ${tokens.access_token}` }
+    });
+    const profile = await profileResponse.json();
+    if (!profileResponse.ok || !profile.email || profile.email_verified !== true) {
+      throw new Error("Google verified email unavailable");
+    }
+    const email = String(profile.email).toLowerCase();
+    let found = await query("SELECT * FROM atlas_users WHERE LOWER(email)=LOWER($1) LIMIT 1", [email]);
+    let user = found.rows[0];
+    if (user && user.status !== "active") return res.redirect("/?authError=account_disabled");
+    if (!user) {
+      const base = String(profile.given_name || email.split("@")[0]).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || "atlasuser";
+      let username = base;
+      for (let n = 1; ; n++) {
+        const exists = await query("SELECT 1 FROM atlas_users WHERE LOWER(username)=LOWER($1)", [username]);
+        if (!exists.rowCount) break;
+        username = `${base.slice(0, 34)}${n}`;
+      }
+      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(48).toString("hex"), 12);
+      const created = await query(
+        `INSERT INTO atlas_users (username,email,password_hash) VALUES ($1,$2,$3)
+         RETURNING id,username,email,role,status`, [username,email,randomPasswordHash]
+      );
+      user = created.rows[0];
+    }
+    await new Promise((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
+    req.session.user = publicUser(user);
+    await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
+    res.redirect("/?auth=google_success");
+  } catch (error) {
+    console.error("GOOGLE OAUTH:", error.message);
+    res.redirect("/?authError=google_failed");
+  }
+});
+
 const authRegisterLimiter = rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:"draft-7",legacyHeaders:false});
 const authLoginLimiter = rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:"draft-7",legacyHeaders:false});
 
@@ -541,7 +628,9 @@ app.post("/api/auth/register", authRegisterLimiter, async (req, res) => {
       [username, email || null, passwordHash]
     );
 
+    await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
     req.session.user = publicUser(result.rows[0]);
+    await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
 
     res.status(201).json({
       success: true,
@@ -772,7 +861,7 @@ app.delete("/api/agents/:id", requireLogin, async (req, res) => {
   }
 });
 
-app.post("/api/agents/run", async (req, res) => {
+app.post("/api/agents/run", requireLogin, async (req, res) => {
   try {
     const task = cleanText(req.body.task || req.body.message, 20000);
     const ids = Array.isArray(req.body.agentIds) ? req.body.agentIds : [];
@@ -974,7 +1063,7 @@ async function searchWeb(searchQuery) {
   }));
 }
 
-app.post("/api/search", async (req, res) => {
+app.post("/api/search", requireLogin, async (req, res) => {
   try {
     const searchQuery = cleanText(req.body.query, 1000);
     if (!searchQuery) return res.status(400).json({ success: false, error: "Arama metni gerekli." });
@@ -985,7 +1074,7 @@ app.post("/api/search", async (req, res) => {
   }
 });
 
-app.post("/api/research", async (req, res) => {
+app.post("/api/research", requireLogin, async (req, res) => {
   try {
     const searchQuery = cleanText(req.body.query, 3000);
     if (!searchQuery) return res.status(400).json({ success: false, error: "Araştırma konusu gerekli." });
@@ -1010,7 +1099,7 @@ app.post("/api/research", async (req, res) => {
 // CHAT
 // --------------------------------------------------
 
-app.post("/api/chat", upload.single("file"), async (req, res) => {
+app.post("/api/chat", requireLogin, upload.single("file"), async (req, res) => {
   try {
     const message = cleanText(req.body.message || req.body.prompt, 30000);
     if (!message && !req.file) {
@@ -1644,6 +1733,10 @@ app.get("/app.js", (req, res) => {
 
 app.get("/style.css", (req, res) => {
   res.sendFile(path.join(__dirname, "style.css"));
+});
+
+app.get("/atlas-ui.js", (req, res) => {
+  res.sendFile(path.join(__dirname, "atlas-ui.js"));
 });
 
 // --------------------------------------------------

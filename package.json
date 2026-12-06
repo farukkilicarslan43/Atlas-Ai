@@ -1,12 +1,12 @@
 {
   "name": "atlas-ai",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "description": "ATLAS AI Unified Intelligence Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js && node --check sdk/javascript/atlas.js",
+    "check": "node --check server.js && node --check app.js && node --check atlas-ui.js && node --check sdk/javascript/atlas.js",
     "test": "node --test tests/*.test.js"
   },
   "engines": {

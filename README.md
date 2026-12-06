@@ -88,3 +88,12 @@ Token counts are estimated from character length and are not provider-billed exa
 Bu sürümde birleşik kontrol paneli ve kapsamlı gezinme arayüzü eklendi. Ana ekran; sistem/sağlayıcı durumu, ajan sayısı, API kullanım özeti, hızlı erişim ve son sohbetleri gösterir. Sol menü; sohbet, sohbet geçmişi, AI Studio, ajan ekipleri, iş akışları, projeler, proje hafızası, araştırma merkezi, araştırma raporları, API Merkezi, Developer Lab, Kod Denetimi, Yönetim Paneli ve Sistem Ayarları bölümlerini içerir. Mobil cihazlarda açılır yan menü bulunur.
 
 Not: Bazı modüller mevcut backend API'lerine bağlıdır ve oturum açmayı gerektirir. İş akışları şu aşamada görev kayıtlarını yönetir; görsel sürükle-bırak workflow motoru değildir. Webhook kayıtları için teslimat/yeniden deneme servisi, tam yönetici kullanıcı arayüzü, gerçek faturalama ve canlı sağlayıcılar/veritabanı ile uçtan uca test ayrıca geliştirilmelidir.
+
+
+## Google ile giriş (isteğe bağlı)
+
+Google hesabıyla kayıt/giriş için Google Cloud Console'da bir OAuth 2.0 istemci kimliği oluşturun (uygulama türü: Web application). Authorized redirect URI alanına Railway alan adınızla şu adresi ekleyin: `https://atlas-ai-production-892cac4a.up.railway.app/api/auth/google/callback`. Railway Variables bölümüne `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` ve `GOOGLE_CALLBACK_URL` değerlerini ekleyin. `GOOGLE_CALLBACK_URL` değerini `https://atlas-ai-production-892cac4a.up.railway.app/api/auth/google/callback` yapın; Google Console'daki yönlendirme URI'siyle birebir aynı olmalıdır. Bu bilgiler olmadan e-posta/şifre ile hesap açma çalışmaya devam eder; Google düğmesi yapılandırılmamış olduğunu bildirir.
+
+## Güvenlik notu
+
+Model kullanımı ve ücret doğurabilecek sohbet, ajan çalıştırma ve araştırma uçları oturum açmayı zorunlu tutar. API erişimi ayrı `atlas_sk_live_...` / `atlas_sk_test_...` anahtarlarıyla yapılır.
