@@ -211,7 +211,7 @@ test("voice conversation uses browser speech recognition and speech synthesis", 
     /SpeechRecognition\s*\|\|\s*window\.webkitSpeechRecognition/
   );
   assert.match(app, /SpeechSynthesisUtterance/);
-  assert.match(app, /if \(voiceMode\) speakAssistant\(data\.answer\)/);
+  assert.match(app, /if \(voiceMode && !streamedVoice\) speakAssistant\(data\.answer\)/);
   assert.match(html, /Yanıtı dinle/);
   assert.match(html, /id="voiceStatus"/);
 });
@@ -345,7 +345,7 @@ test("standard chat uses authenticated server-sent streaming while advanced chat
   assert.match(route, /requireLogin, requirePlanFeature\(null\)/);
   assert.match(route, /streamOpenAICompatible/);
   assert.match(route, /recordUserUsage/);
-  assert.match(app, /async function streamChat\(message, waitNode\)/);
+  assert.match(app, /async function streamChat\(message, waitNode, onChunk = null\)/);
   assert.match(app, /const canStream = !file/);
   assert.match(app, /!\$\("#useWeb"\)\?\.checked/);
   assert.match(app, /\$\("#mode"\)\?\.value !== "team"/);
