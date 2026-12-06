@@ -69,9 +69,7 @@ async function status() {
 
     setText(
       "#connection",
-      connected
-        ? `${data.provider || "API"} · ${data.model || "Bağlandı"}`
-        : "API · Kontrol ediliyor"
+      connected ? "ATLAS · Çevrimiçi" : "ATLAS · Bağlantı kontrol ediliyor"
     );
 
     if ($("#connection")) {
