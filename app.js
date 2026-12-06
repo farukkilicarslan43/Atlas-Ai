@@ -1147,3 +1147,43 @@ fetch("/api/auth/google/status").then(r => r.json()).then(status => {
 
 const originalSwitchTab = switchTab;
 switchTab = function(id) { originalSwitchTab(id); if (id === "apicenter") refreshApiCenter(); };
+
+/* ATLAS 8.1 navigation interactions */
+(() => {
+  const sidebar=document.getElementById("atlasSidebar"),palette=document.getElementById("commandPalette"),input=document.getElementById("commandInput"),results=document.getElementById("commandResults");
+  const close=()=>{if(palette)palette.hidden=true};
+  const render=q=>{
+    if(!results)return;
+    const query=(q||"").trim().toLocaleLowerCase("tr-TR");
+    const items=[...document.querySelectorAll("#atlasSidebar .nav[data-tab]")].filter(n=>n.textContent.trim().toLocaleLowerCase("tr-TR").includes(query));
+    results.replaceChildren();
+    if(!items.length){const empty=document.createElement("div");empty.className="commandEmpty";empty.textContent="Eşleşen araç bulunamadı.";results.append(empty);return;}
+    items.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.className="commandResult"+(i===0?" selected":"");const icon=item.querySelector("svg")?.cloneNode(true);if(icon)b.append(icon);const label=document.createElement("span");label.textContent=item.textContent.trim();b.append(label);const hint=document.createElement("small");hint.textContent="Aç ↗";b.append(hint);b.addEventListener("click",()=>{item.click();close();sidebar?.classList.remove("menuOpen")});results.append(b)});
+  };
+  const open=()=>{if(!palette)return;palette.hidden=false;render(input?.value||"");requestAnimationFrame(()=>input?.focus())};
+  document.getElementById("commandSearch")?.addEventListener("click",open);
+  input?.addEventListener("input",()=>render(input.value));
+  palette?.addEventListener("click",e=>{if(e.target===palette)close()});
+  document.addEventListener("keydown",e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();open()}
+    if(e.key==="Escape")close();
+    if(!palette||palette.hidden)return;
+    if(e.key==="Enter"){e.preventDefault();results?.querySelector(".commandResult.selected")?.click()}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const buttons=[...results.querySelectorAll(".commandResult")];if(!buttons.length)return;const at=buttons.findIndex(b=>b.classList.contains("selected"));buttons.forEach(b=>b.classList.remove("selected"));const next=(at+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length;buttons[next].classList.add("selected");buttons[next].scrollIntoView({block:"nearest"})}
+  });
+  document.getElementById("openMenu")?.addEventListener("click",()=>sidebar?.classList.add("menuOpen"));
+  document.getElementById("closeMenu")?.addEventListener("click",()=>sidebar?.classList.remove("menuOpen"));
+  document.querySelectorAll("#atlasSidebar .nav").forEach(n=>n.addEventListener("click",()=>sidebar?.classList.remove("menuOpen")));
+  if(sidebar&&!sidebar.dataset.grouped){
+    let group=null;
+    [...sidebar.children].forEach(node=>{
+      if(node.classList?.contains("label")){
+        group=document.createElement("section");group.className="navGroup";sidebar.insertBefore(group,node);group.append(node);
+        node.setAttribute("role","button");node.setAttribute("tabindex","0");node.setAttribute("aria-expanded","true");
+        const toggle=()=>{group.classList.toggle("collapsed");node.setAttribute("aria-expanded",String(!group.classList.contains("collapsed")))};
+        node.addEventListener("click",toggle);node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle()}});
+      }else if(group&&node.classList?.contains("nav"))group.append(node);
+    });
+    sidebar.dataset.grouped="true";
+  }
+})();
