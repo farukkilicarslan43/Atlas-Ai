@@ -28,6 +28,12 @@ ATLAS AI bir model sağlayıcısı değildir. Kullanıcının veya işletmecinin
 
 Model adları zamanla değişebilir. Sağlayıcı panelinde hesabına açık olan model kimliğini kullan. Bir sağlayıcıda anahtar olması, o sağlayıcının tüm modellerine erişim olduğu anlamına gelmez.
 
+## Otomatik yedek sağlayıcı sırası
+
+İsteğe bağlı olarak `ATLAS_PROVIDER_FALLBACKS` değişkenine virgülle ayrılmış sağlayıcı sırası ekleyebilirsin. Örnek: `groq,openai,gemini`. Yalnızca sunucuda API anahtarı bulunan sağlayıcılar denenir. Değişken boş bırakılırsa ATLAS yapılandırılmış sağlayıcıları varsayılan sırada dener. Kullanıcının seçtiği model profili ilk tercih olur; o sağlayıcıda anahtar yoksa diğer kullanılabilir bağlantılara geçilebilir.
+
+Bu geçiş, sağlayıcıların kota, hız sınırı, model erişimi veya ücretlendirme kurallarını kaldırmaz. Her alternatif sağlayıcı için ayrıca geçerli API anahtarı ve model erişimi gerekir.
+
 ## Sorun giderme
 
 - `401`: Anahtar yanlış, iptal edilmiş veya yanlış değişkene girilmiş olabilir.
