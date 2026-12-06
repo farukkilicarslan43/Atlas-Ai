@@ -464,17 +464,12 @@ test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing 
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(root, "atlas-8.css"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.match(html, /atlas-8\\.css\\?v=8\\.0\\.0/);
-  assert.match(html, /id="dashRecent"/);
-  assert.match(html, /id="dashProvider"/);
-  assert.match(html, /id="messages"/);
-  assert.match(html, /id="prompt"/);
-  assert.match(html, /id="send"/);
-  for (const moduleId of ["studio", "modelrouter", "workflows", "automations", "apicenter", "settings"])
-    assert.match(html, new RegExp('id="' + moduleId + '"'));
-  assert.match(css, /--v8-accent:#c5f36b/);
-  assert.match(css, /#chat \\.composer/);
-  assert.match(css, /\\.studioGrid/);
-  assert.match(css, /@media\\(max-width:760px\\)/);
-  assert.match(server, /app\\.get\\("\\/atlas-8\\.css"/);
+  assert.ok(html.includes("/atlas-8.css?v=8.0.0"));
+  for (const id of ["dashRecent", "dashProvider", "messages", "prompt", "send", "studio", "modelrouter", "workflows", "automations", "apicenter", "settings"])
+    assert.ok(html.includes('id="' + id + '"'), "Missing preserved UI element: " + id);
+  assert.ok(css.includes("--v8-accent:#c5f36b"));
+  assert.ok(css.includes("#chat .composer"));
+  assert.ok(css.includes(".studioGrid"));
+  assert.ok(css.includes("@media(max-width:760px)"));
+  assert.ok(server.includes('app.get("/atlas-8.css"'));
 });
