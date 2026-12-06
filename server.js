@@ -508,13 +508,13 @@ async function providerRequest(messages, image = null, routeOptions = {}) {
 
 // True upstream SSE streaming for Groq/OpenAI. Other providers return an explicit
 // unsupported-stream error rather than pretending buffered output is streaming.
-async function streamOpenAICompatible(messages, res, requestId, providerOverride = null) {
+async function streamOpenAICompatible(messages, res, requestId, providerOverride = null, modelOverride = null, generation = {}) {
   const provider = providerOverride || CONFIG.provider;
   if (!["groq","openai"].includes(provider)) {
     throw new Error("Gerçek streaming şu anda Groq ve OpenAI sağlayıcılarında destekleniyor.");
   }
   const key = provider === "groq" ? CONFIG.groqKey : CONFIG.openaiKey;
-  const model = provider === "groq" ? CONFIG.groqModel : CONFIG.openaiModel;
+  const model = modelOverride || (provider === "groq" ? CONFIG.groqModel : CONFIG.openaiModel);
   const endpoint = provider === "groq"
     ? "https://api.groq.com/openai/v1/chat/completions"
     : "https://api.openai.com/v1/chat/completions";
@@ -522,7 +522,7 @@ async function streamOpenAICompatible(messages, res, requestId, providerOverride
   const upstream = await fetch(endpoint,{
     method:"POST",
     headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},
-    body:JSON.stringify({model,messages,temperature:0.7,max_tokens:8192,stream:true}),
+    body:JSON.stringify({model,messages,temperature:Number.isFinite(Number(generation.temperature))?Math.min(2,Math.max(0,Number(generation.temperature))):0.7,max_tokens:Number.isFinite(Number(generation.maxOutputTokens))?Math.min(16384,Math.max(128,Number(generation.maxOutputTokens))):8192,stream:true}),
     signal:AbortSignal.timeout(120000)
   });
   if(!upstream.ok){
@@ -1390,6 +1390,80 @@ app.post("/api/chat", requireLogin, requirePlanFeature(null), upload.single("fil
   }
 });
 
+
+
+/**
+ * Low-latency text streaming endpoint. It intentionally handles standard text
+ * chat only; uploads, web research and multi-agent requests keep using /api/chat
+ * so existing capabilities are never silently dropped.
+ */
+app.post("/api/chat/stream", requireLogin, requirePlanFeature(null), async (req, res) => {
+  const message = cleanText(req.body.message || req.body.prompt, 30000);
+  if (!message) return res.status(400).json({success:false,error:"Mesaj gerekli."});
+
+  let routeOptions = {};
+  try {
+    const selectedProfile = req.body.modelProfileId
+      ? await query("SELECT provider,model,temperature,max_output_tokens FROM atlas_model_profiles WHERE id=$1 AND user_id=$2",[req.body.modelProfileId,req.session.user.id])
+      : await query("SELECT provider,model,temperature,max_output_tokens FROM atlas_model_profiles WHERE user_id=$1 AND is_default=TRUE LIMIT 1",[req.session.user.id]);
+    if (req.body.modelProfileId && !selectedProfile.rowCount) return res.status(404).json({success:false,error:"Model profili bulunamadı."});
+    if (selectedProfile.rowCount) {
+      const p=selectedProfile.rows[0];
+      routeOptions={provider:p.provider,model:p.model,temperature:Number(p.temperature),maxOutputTokens:Number(p.max_output_tokens)};
+    }
+
+    let context="";
+    if(req.body.projectId){
+      const project=await getProject(req.body.projectId,req.session.user.id);
+      if(project){
+        const memories=await query("SELECT content FROM atlas_memories WHERE project_id=$1 AND user_id=$2 ORDER BY created_at DESC LIMIT 12",[project.id,req.session.user.id]);
+        context+=`\nPROJECT: ${project.name}\nDESCRIPTION: ${project.description||""}\nPROJECT MEMORY:\n${memories.rows.map(x=>x.content).join("\n")}`;
+      }
+    }
+    const terms=[...new Set(message.toLowerCase().match(/[\\p{L}\\p{N}]{4,}/gu)||[])].slice(0,5);
+    if(terms.length){
+      const clauses=terms.map((_,i)=>`(title ILIKE ${i+2} OR content ILIKE ${i+2})`).join(" OR ");
+      const values=[req.session.user.id,...terms.map(t=>`%${t.slice(0,48)}%`)];
+      const found=await query(`SELECT title,content,source_label FROM atlas_knowledge_entries WHERE user_id=$1 AND (${clauses}) ORDER BY updated_at DESC LIMIT 3`,values);
+      if(found.rows.length) context+="\n\nUSER KNOWLEDGE:\n"+found.rows.map(x=>`TITLE: ${x.title}\nSOURCE: ${x.source_label||"User note"}\nCONTENT: ${x.content.slice(0,3000)}`).join("\n\n");
+    }
+
+    const messages=[
+      {role:"system",content:SYSTEM_PROMPT+context},
+      {role:"user",content:message}
+    ];
+    const order=getAvailableProviderOrder(routeOptions.provider).filter(name=>["groq","openai"].includes(name));
+    if(!order.length) return res.status(503).json({success:false,error:"Gerçek zamanlı yanıt için etkin bir hızlı bağlantı yapılandırılmamış."});
+
+    const requestId=crypto.randomUUID();
+    let lastError=null;
+    for(const provider of order){
+      try{
+        routeOptions.usedProvider=provider;
+        routeOptions.usedModel=(provider===routeOptions.provider&&routeOptions.model)
+          ?routeOptions.model:getProviderModel(provider);
+        const outputTokens=await streamOpenAICompatible(messages,res,requestId,provider,
+          provider===routeOptions.provider?routeOptions.model:null,routeOptions);
+        await recordUserUsage(req.session.user.id,Math.ceil(message.length/4),outputTokens,provider,routeOptions.usedModel);
+        return;
+      }catch(error){
+        lastError=error;
+        if(res.headersSent){
+          console.error("[ATLAS stream] Stream interrupted:",error.message);
+          if(!res.writableEnded) res.end();
+          return;
+        }
+        console.warn("[ATLAS stream] Provider attempt failed:",provider,String(error.message||"").slice(0,240));
+      }
+    }
+    if(!res.headersSent) return res.status(502).json({success:false,error:"ATLAS şu anda akış yanıtı oluşturamıyor. Normal sohbet modunu kullanabilirsin."});
+    if(!res.writableEnded) res.end();
+  }catch(error){
+    console.error("[ATLAS stream] Request failed:",error.message);
+    if(!res.headersSent) return res.status(500).json({success:false,error:"Akış yanıtı başlatılamadı."});
+    if(!res.writableEnded) res.end();
+  }
+});
 
 // --------------------------------------------------
 // CONVERSATIONS: persistent chat history
