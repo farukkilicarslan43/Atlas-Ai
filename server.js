@@ -20,6 +20,7 @@ const path = require("path");
 
 const { pool, query, connectDatabase } = require("./database");
 const { createAutomationWorker } = require("./automation-worker");
+const { createTaskWorker } = require("./task-worker");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -822,6 +823,9 @@ function getPublicCapabilities() {
     webhookDeliveryWorker: false,
     scheduledAutomations: true,
     automationWorker: true,
+    durableTaskQueue: true,
+    taskRetries: true,
+    taskRunHistory: true,
     voice: "browser-speech",
     realtimeVoiceModel: false,
     modelProfiles: true,
@@ -1941,11 +1945,46 @@ app.post("/api/workflows",requireLogin,async(req,res)=>{
     res.status(201).json({success:true,workflow:q.rows[0]});
   }catch(e){res.status(500).json({success:false,error:"İş akışı oluşturulamadı."});}
 });
+app.post("/api/workflows/:id/queue",requireLogin,async(req,res)=>{
+  try{
+    const q=await query(`UPDATE atlas_tasks t SET status='queued',attempt_count=0,max_attempts=LEAST(10,GREATEST(1,COALESCE($1,max_attempts))),
+      next_run_at=NOW(),started_at=NULL,completed_at=NULL,last_error=NULL,updated_at=NOW()
+      WHERE t.id=$2 AND t.project_id IN (SELECT id FROM atlas_projects WHERE user_id=$3)
+        AND t.status NOT IN ('running')
+      RETURNING t.*`,[
+      req.body.maxAttempts===undefined?null:Number.parseInt(req.body.maxAttempts,10),
+      req.params.id,req.session.user.id
+    ]);
+    if(!q.rows[0])return res.status(404).json({success:false,error:"Görev bulunamadı veya şu anda çalışıyor."});
+    res.status(202).json({success:true,queued:true,workflow:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Görev kuyruğa alınamadı."});}
+});
+app.get("/api/workflows/:id/runs",requireLogin,async(req,res)=>{
+  try{
+    const owner=await query(`SELECT t.id FROM atlas_tasks t JOIN atlas_projects p ON p.id=t.project_id
+      WHERE t.id=$1 AND p.user_id=$2`,[req.params.id,req.session.user.id]);
+    if(!owner.rows[0])return res.status(404).json({success:false,error:"Görev bulunamadı."});
+    const runs=await query("SELECT id,attempt,status,output,error,started_at,finished_at FROM atlas_task_runs WHERE task_id=$1 AND user_id=$2 ORDER BY started_at DESC LIMIT 50",[req.params.id,req.session.user.id]);
+    res.json({success:true,runs:runs.rows});
+  }catch(e){res.status(500).json({success:false,error:"Görev geçmişi alınamadı."});}
+});
+app.post("/api/workflows/:id/retry",requireLogin,async(req,res)=>{
+  try{
+    const q=await query(`UPDATE atlas_tasks t SET status='queued',attempt_count=0,next_run_at=NOW(),
+      started_at=NULL,completed_at=NULL,last_error=NULL,updated_at=NOW()
+      WHERE t.id=$1 AND t.project_id IN (SELECT id FROM atlas_projects WHERE user_id=$2)
+        AND t.status IN ('failed','cancelled')
+      RETURNING t.*`,[req.params.id,req.session.user.id]);
+    if(!q.rows[0])return res.status(404).json({success:false,error:"Yeniden kuyruğa alınabilecek görev bulunamadı."});
+    res.status(202).json({success:true,queued:true,workflow:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Görev yeniden kuyruğa alınamadı."});}
+});
+
 app.patch("/api/workflows/:id",requireLogin,async(req,res)=>{
   try{
     const q=await query(`UPDATE atlas_tasks t SET status=$1,updated_at=NOW()
       WHERE t.id=$2 AND t.project_id IN (SELECT id FROM atlas_projects WHERE user_id=$3)
-      RETURNING t.*`,[["pending","running","completed","failed","cancelled"].includes(req.body.status)?req.body.status:"pending",req.params.id,req.session.user.id]);
+      RETURNING t.*`,[["pending","queued","running","completed","failed","cancelled"].includes(req.body.status)?req.body.status:"pending",req.params.id,req.session.user.id]);
     if(!q.rows[0]) return res.status(404).json({success:false,error:"İş akışı bulunamadı."});
     res.json({success:true,workflow:q.rows[0]});
   }catch(e){res.status(500).json({success:false,error:"İş akışı güncellenemedi."});}
@@ -2329,6 +2368,12 @@ async function startServer() {
       batchSize:Number(process.env.ATLAS_AUTOMATION_BATCH_SIZE)||2
     });
     automationWorker.start();
+    const taskWorker=createTaskWorker({
+      pool,providerRequest,recordUserUsage,
+      pollIntervalMs:Number(process.env.ATLAS_TASK_POLL_MS)||5000,
+      batchSize:Number(process.env.ATLAS_TASK_BATCH_SIZE)||2
+    });
+    taskWorker.start();
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log("--------------------------------");
