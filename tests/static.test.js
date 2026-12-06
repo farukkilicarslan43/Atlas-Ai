@@ -325,6 +325,18 @@ test("local developer editor and interactive analytics libraries are bundled", (
 });
 
 
+test("ATLAS 5.0 automatically fails over across configured providers without exposing upstream errors", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /function getAvailableProviderOrder\(preferredProvider = null\)/);
+  assert.match(server, /groq: Boolean\(CONFIG\.groqKey\)/);
+  assert.match(server, /openai: Boolean\(CONFIG\.openaiKey\)/);
+  assert.match(server, /gemini: Boolean\(CONFIG\.geminiKey\)/);
+  assert.match(server, /anthropic: Boolean\(CONFIG\.anthropicKey\)/);
+  assert.match(server, /ATLAS_PROVIDER_FALLBACKS/);
+  assert.match(server, /ATLAS şu anda yanıt üretemiyor/);
+  assert.match(server, /console\.warn\("\[ATLAS routing\] Provider attempt failed:/);
+});
+
 test("ATLAS 5.0 public status hides upstream provider brands", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
