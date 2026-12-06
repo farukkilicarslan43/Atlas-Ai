@@ -1178,9 +1178,9 @@ switchTab = function(id) { originalSwitchTab(id); if (id === "apicenter") refres
     let group=null;
     [...sidebar.children].forEach(node=>{
       if(node.classList?.contains("label")){
-        group=document.createElement("section");group.className="navGroup";sidebar.insertBefore(group,node);group.append(node);
+        const currentGroup=document.createElement("section");currentGroup.className="navGroup";sidebar.insertBefore(currentGroup,node);currentGroup.append(node);
         node.setAttribute("role","button");node.setAttribute("tabindex","0");node.setAttribute("aria-expanded","true");
-        const toggle=()=>{group.classList.toggle("collapsed");node.setAttribute("aria-expanded",String(!group.classList.contains("collapsed")))};
+        const toggle=()=>{currentGroup.classList.toggle("collapsed");node.setAttribute("aria-expanded",String(!currentGroup.classList.contains("collapsed")))};
         node.addEventListener("click",toggle);node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle()}});
       }else if(group&&node.classList?.contains("nav"))group.append(node);
     });
