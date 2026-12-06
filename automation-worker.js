@@ -6,7 +6,7 @@ function createAutomationWorker({pool,providerRequest,recordUserUsage,logger=con
     try{
       await client.query("BEGIN");
       const result=await client.query(
-        "SELECT id,user_id,name,instructions,schedule_interval_minutes FROM atlas_automations WHERE enabled=TRUE AND trigger_type='interval' AND schedule_interval_minutes BETWEEN 15 AND 10080 AND next_run_at IS NOT NULL AND next_run_at<=NOW() ORDER BY next_run_at ASC FOR UPDATE SKIP LOCKED LIMIT $1",
+        "SELECT id,user_id,name,instructions,schedule_interval_minutes FROM atlas_automations WHERE enabled=TRUE AND trigger_type='interval' AND schedule_interval_minutes BETWEEN 15 AND 10080 AND next_run_at IS NOT NULL AND next_run_at<=NOW() ORDER BY next_run_at ASC LIMIT $1 FOR UPDATE SKIP LOCKED",
         [Math.max(1,Math.min(10,Number(batchSize)||2))]
       );
       for(const job of result.rows){
