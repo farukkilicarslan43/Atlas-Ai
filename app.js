@@ -325,7 +325,7 @@ function queueStreamingSpeech(text) {
   if (!voiceStreamActive || !text) return;
   voiceSpeechBuffer += text;
   while (voiceSpeechBuffer.trim()) {
-    const boundary = voiceSpeechBuffer.search(/[.!?…](?:\\s|$)/);
+    const boundary = voiceSpeechBuffer.search(/[.!?…](?:\s|$)/);
     if (boundary >= 0) {
       const sentence = voiceSpeechBuffer.slice(0, boundary + 1).trim();
       voiceSpeechBuffer = voiceSpeechBuffer.slice(boundary + 1).trimStart();
