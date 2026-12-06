@@ -248,3 +248,20 @@ aside{display:none}
   .studioStat b{font-size:18px}
   .agentChecks{grid-template-columns:1fr}
 }
+@media(max-width:760px){
+  aside{
+    display:block;
+    position:relative;
+    padding:10px;
+    border-right:0;
+    border-bottom:1px solid #252a46;
+  }
+
+  .sidebarFoot{
+    display:none;
+  }
+
+  .layout{
+    display:block;
+  }
+}
