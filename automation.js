@@ -16,6 +16,7 @@
     {name:'Proje Yöneticisi',role:'Project Manager',description:'Büyük hedefleri görev, öncelik ve teslimatlara böler.',instructions:'Hedefi küçük ve doğrulanabilir görevlere böl. Her görev için çıktı, bağımlılık, öncelik, kabul kriteri ve risk yaz. Belirsiz noktaları varsayım olarak işaretle.'},
     {name:'Veri Analisti',role:'Data Analyst',description:'Verileri yorumlar, hesaplamaları açıklar ve içgörü çıkarır.',instructions:'Verilen veri kümesini analiz et. Veri kalitesi sorunlarını belirt, gerekli hesaplamaları göster, bulguları özetle ve karar önerilerini kanıt düzeyine göre ayır. Veri yoksa sayı üretme.'}
   ];
+  function syncScheduleFields(){const scheduled=$('#automationTrigger')?.value==='interval';const field=$('#automationInterval');const label=$('#automationIntervalLabel');if(field)field.hidden=!scheduled;if(label)label.hidden=!scheduled;}
   function setMessage(message){ const el=$('#automationMessage'); if(el)el.textContent=message; }
   function card(title, description, meta, actions){
     const el=document.createElement('article'); el.className='workspaceItem';
@@ -29,7 +30,7 @@
     const root=$('#automationList');if(!root)return;
     try{const data=await request('/api/automations');automations=data.automations||[];root.replaceChildren();
       if(!automations.length){root.textContent='Henüz otomasyon yok. Soldaki formdan ilk otomasyonunu oluştur.';return;}
-      automations.forEach(a=>root.append(card(a.name,a.description||a.instructions,`${a.enabled?'Etkin':'Devre dışı'} · ${a.run_count||0} çalıştırma`,[
+      automations.forEach(a=>root.append(card(a.name,a.description||a.instructions,`${a.enabled?'Etkin':'Devre dışı'} · ${a.trigger_type==='interval'?'Zamanlanmış ('+a.schedule_interval_minutes+' dk)':'Elle çalıştır'} · ${a.run_count||0} çalıştırma`,[
         {label:'Çalıştır',disabled:!a.enabled,run:()=>runAutomation(a)},
         {label:a.enabled?'Devre dışı bırak':'Etkinleştir',run:async()=>{try{await request(`/api/automations/${a.id}`,{method:'PATCH',body:JSON.stringify({enabled:!a.enabled})});loadAutomations()}catch(e){setMessage(e.message)}}},
         {label:'Geçmiş',run:()=>loadRuns(a)},
@@ -40,7 +41,7 @@
   async function saveAutomation(){
     const name=$('#automationName')?.value.trim(),instructions=$('#automationInstructions')?.value.trim();
     if(!name||!instructions){setMessage('Otomasyon adı ve talimatları gerekli.');return;}
-    try{await request('/api/automations',{method:'POST',body:JSON.stringify({name,instructions,description:$('#automationDescription')?.value.trim()||''})});
+    try{await request('/api/automations',{method:'POST',body:JSON.stringify({name,instructions,description:$('#automationDescription')?.value.trim()||'',trigger_type:$('#automationTrigger')?.value||'manual',schedule_interval_minutes:Number($('#automationInterval')?.value||60)})});
       ['#automationName','#automationDescription','#automationInstructions'].forEach(s=>{const el=$(s);if(el)el.value=''});setMessage('Otomasyon kaydedildi.');loadAutomations();
     }catch(e){setMessage(e.message)}
   }
@@ -61,6 +62,8 @@
     }}])));
   }
   $('#saveAutomation')?.addEventListener('click',saveAutomation);
+  $('#automationTrigger')?.addEventListener('change',syncScheduleFields);
+  syncScheduleFields();
   $('#refreshAutomations')?.addEventListener('click',loadAutomations);
   document.querySelectorAll('.nav').forEach(button=>button.addEventListener('click',()=>{
     if(button.dataset.tab==='automations')loadAutomations();
