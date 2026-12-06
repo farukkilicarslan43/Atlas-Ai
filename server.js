@@ -19,6 +19,7 @@ const rateLimit = require("express-rate-limit");
 const path = require("path");
 
 const { pool, query, connectDatabase } = require("./database");
+const { createAutomationWorker } = require("./automation-worker");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1969,21 +1970,35 @@ app.get("/api/automations", requireLogin, async (req,res)=>{
 app.post("/api/automations", requireLogin, async(req,res)=>{
   try {
     const name=cleanText(req.body.name,100), instructions=cleanText(req.body.instructions,12000);
+    const triggerType=req.body.trigger_type==="interval"?"interval":"manual";
+    const interval=Number.parseInt(req.body.schedule_interval_minutes,10);
     if(!name||!instructions) return res.status(400).json({success:false,error:"Otomasyon adı ve talimatı gerekli."});
-    const q=await query(`INSERT INTO atlas_automations(user_id,name,description,instructions,trigger_type)
-      VALUES($1,$2,$3,$4,'manual') RETURNING *`,[req.session.user.id,name,cleanText(req.body.description,500),instructions]);
+    if(triggerType==="interval"&&(!Number.isInteger(interval)||interval<15||interval>10080))
+      return res.status(400).json({success:false,error:"Zaman aralığı 15 dakika ile 7 gün arasında olmalı."});
+    const q=await query(`INSERT INTO atlas_automations(user_id,name,description,instructions,trigger_type,schedule_interval_minutes,next_run_at)
+      VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $5='interval' THEN NOW()+($6*INTERVAL '1 minute') ELSE NULL END) RETURNING *`,
+      [req.session.user.id,name,cleanText(req.body.description,500),instructions,triggerType,triggerType==="interval"?interval:null]);
     res.status(201).json({success:true,automation:q.rows[0]});
   } catch(e){res.status(500).json({success:false,error:"Otomasyon oluşturulamadı."});}
 });
 app.patch("/api/automations/:id", requireLogin, async(req,res)=>{
   try {
+    const enabled=typeof req.body.enabled==="boolean"?req.body.enabled:null;
+    const triggerType=req.body.trigger_type===undefined?null:(req.body.trigger_type==="interval"?"interval":"manual");
+    const interval=req.body.schedule_interval_minutes===undefined?null:Number.parseInt(req.body.schedule_interval_minutes,10);
+    if(interval!==null&&(!Number.isInteger(interval)||interval<15||interval>10080))
+      return res.status(400).json({success:false,error:"Zaman aralığı 15 dakika ile 7 gün arasında olmalı."});
     const q=await query(`UPDATE atlas_automations SET name=COALESCE($1,name),description=COALESCE($2,description),
-      instructions=COALESCE($3,instructions),enabled=COALESCE($4,enabled),updated_at=NOW()
-      WHERE id=$5 AND user_id=$6 RETURNING *`,[
+      instructions=COALESCE($3,instructions),enabled=COALESCE($4,enabled),trigger_type=COALESCE($5,trigger_type),
+      schedule_interval_minutes=CASE WHEN $5='manual' THEN NULL ELSE COALESCE($6,schedule_interval_minutes) END,
+      next_run_at=CASE WHEN COALESCE($5,trigger_type)='manual' OR COALESCE($4,enabled)=FALSE THEN NULL
+        WHEN $5='interval' OR ($6 IS NOT NULL AND COALESCE(trigger_type,'manual')='interval')
+          THEN NOW()+(COALESCE($6,schedule_interval_minutes)*INTERVAL '1 minute') ELSE next_run_at END,
+      updated_at=NOW() WHERE id=$7 AND user_id=$8 RETURNING *`,[
       req.body.name===undefined?null:cleanText(req.body.name,100),
       req.body.description===undefined?null:cleanText(req.body.description,500),
       req.body.instructions===undefined?null:cleanText(req.body.instructions,12000),
-      typeof req.body.enabled==='boolean'?req.body.enabled:null,req.params.id,req.session.user.id]);
+      enabled,triggerType,interval,req.params.id,req.session.user.id]);
     if(!q.rows[0]) return res.status(404).json({success:false,error:"Otomasyon bulunamadı."});
     res.json({success:true,automation:q.rows[0]});
   } catch(e){res.status(500).json({success:false,error:"Otomasyon güncellenemedi."});}
@@ -2306,6 +2321,12 @@ app.use((error, req, res, next) => {
 async function startServer() {
   try {
     await initializeDatabase();
+    const automationWorker=createAutomationWorker({
+      pool,providerRequest,recordUserUsage,
+      pollIntervalMs:Number(process.env.ATLAS_AUTOMATION_POLL_MS)||30000,
+      batchSize:Number(process.env.ATLAS_AUTOMATION_BATCH_SIZE)||2
+    });
+    automationWorker.start();
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log("--------------------------------");
