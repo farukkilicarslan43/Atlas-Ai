@@ -27,8 +27,8 @@ function switchTab(id) {
   $$(".nav").forEach(el => el.classList.toggle("active", el.dataset.tab === id));
 
   if (id === "projects") loadProjects();
+  if (id === "studio") loadAgents();
 }
-
 $$(".nav").forEach(button => {
   button.addEventListener("click", () => switchTab(button.dataset.tab));
 });
@@ -354,5 +354,401 @@ $("#checkCode")?.addEventListener("click", async () => {
     );
   } catch (error) {
     setText("#checkResult", error.message);
+  }
+});
+
+// ==========================================
+// ATLAS AI STUDIO - DYNAMIC AGENT MANAGER
+// ==========================================
+
+let atlasAgents = [];
+let editingAgentId = null;
+let agentBusy = false;
+
+const protectedAgentIds = [
+  "coordinator",
+  "planner",
+  "architect",
+  "researcher",
+  "builder",
+  "analyst",
+  "auditor"
+];
+
+function isProtectedAgent(agent) {
+  return protectedAgentIds.includes(String(agent.id));
+}
+
+function updateAgentStats() {
+  setText("#agentCount", atlasAgents.length);
+
+  setText(
+    "#customAgentCount",
+    atlasAgents.filter(agent => !isProtectedAgent(agent)).length
+  );
+
+  setText(
+    "#selectedAgentCount",
+    $$("#agentChecks input:checked").length
+  );
+}
+
+function renderAgents() {
+  const grid = $("#agentGrid");
+  const checks = $("#agentChecks");
+  const sidebar = $("#sidebarAgents");
+
+  if (!grid || !checks) return;
+
+  grid.replaceChildren();
+  checks.replaceChildren();
+
+  if (sidebar) sidebar.replaceChildren();
+
+  if (!atlasAgents.length) {
+    grid.textContent = "Henüz ajan bulunamadı.";
+    checks.textContent = "Önce bir ajan oluştur.";
+    updateAgentStats();
+    return;
+  }
+
+  atlasAgents.forEach((agent, index) => {
+    const protectedAgent = isProtectedAgent(agent);
+
+    // AGENT CARD
+    const card = document.createElement("div");
+    card.className = "agentCard";
+
+    const number = document.createElement("div");
+    number.className = "agentMeta";
+    number.textContent =
+      `AGENT ${String(index + 1).padStart(2, "0")} · ` +
+      (protectedAgent ? "SYSTEM AGENT" : "CUSTOM AGENT");
+
+    const title = document.createElement("h3");
+    title.textContent = agent.name || "İsimsiz ajan";
+
+    const role = document.createElement("div");
+    role.className = "agentMeta";
+    role.textContent = agent.role || "Uzman ajan";
+
+    const description = document.createElement("p");
+    description.textContent =
+      agent.description || "Bu ajan için açıklama bulunmuyor.";
+
+    card.append(number, title, role, description);
+
+    const actions = document.createElement("div");
+    actions.className = "agentActions";
+
+    if (!protectedAgent) {
+      const edit = document.createElement("button");
+      edit.textContent = "Düzenle";
+      edit.addEventListener("click", () => editAgent(agent));
+
+      const remove = document.createElement("button");
+      remove.textContent = "Sil";
+      remove.className = "dangerBtn";
+      remove.addEventListener("click", () => deleteAgent(agent));
+
+      actions.append(edit, remove);
+    } else {
+      const badge = document.createElement("span");
+      badge.className = "agentMeta";
+      badge.textContent = "Sistem ajanı · Korunuyor";
+      actions.append(badge);
+    }
+
+    card.append(actions);
+    grid.append(card);
+
+    // AGENT CHECKBOX
+    const label = document.createElement("label");
+    label.className = "agentCheck";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = agent.id;
+
+    checkbox.addEventListener("change", updateAgentStats);
+
+    const checkName = document.createElement("span");
+    checkName.textContent = agent.name || agent.id;
+
+    label.append(checkbox, checkName);
+    checks.append(label);
+
+    // SIDEBAR AGENT
+    if (sidebar) {
+      const sideAgent = document.createElement("div");
+      sideAgent.className = "agent";
+
+      const sideNumber = document.createElement("i");
+      sideNumber.textContent = String(index + 1).padStart(2, "0");
+
+      const sideInfo = document.createElement("div");
+      const sideName = document.createElement("b");
+      sideName.textContent = agent.name || agent.id;
+
+      const sideRole = document.createElement("small");
+      sideRole.textContent = agent.role || "Uzman ajan";
+
+      sideInfo.append(sideName, sideRole);
+      sideAgent.append(sideNumber, sideInfo);
+      sidebar.append(sideAgent);
+    }
+  });
+
+  updateAgentStats();
+}
+
+async function loadAgents() {
+  const grid = $("#agentGrid");
+
+  if (grid) grid.textContent = "Ajanlar yükleniyor...";
+
+  try {
+    const data = await api("/api/agents");
+
+    atlasAgents = Array.isArray(data)
+      ? data
+      : (data.agents || []);
+
+    renderAgents();
+  } catch (error) {
+    if (grid) {
+      grid.textContent = "Ajanlar yüklenemedi: " + error.message;
+    }
+  }
+}
+
+function resetAgentForm() {
+  editingAgentId = null;
+
+  $("#agentId").value = "";
+  $("#agentName").value = "";
+  $("#agentRole").value = "";
+  $("#agentDescription").value = "";
+  $("#agentInstructions").value = "";
+
+  setText("#agentFormTitle", "＋ Yeni uzman ajan oluştur");
+  setText("#saveAgent", "Ajanı oluştur");
+  setText("#agentFormMessage", "");
+
+  $("#cancelAgentEdit").hidden = true;
+}
+
+function editAgent(agent) {
+  if (isProtectedAgent(agent)) return;
+
+  editingAgentId = agent.id;
+
+  $("#agentId").value = agent.id;
+  $("#agentName").value = agent.name || "";
+  $("#agentRole").value = agent.role || "";
+  $("#agentDescription").value = agent.description || "";
+  $("#agentInstructions").value = agent.instructions || "";
+
+  setText("#agentFormTitle", "✎ Uzman ajanı düzenle");
+  setText("#saveAgent", "Değişiklikleri kaydet");
+  setText("#agentFormMessage", "Düzenleme modu açık.");
+
+  $("#cancelAgentEdit").hidden = false;
+
+  $("#agentName").focus();
+  $("#studio").scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("#cancelAgentEdit")?.addEventListener("click", resetAgentForm);
+
+$("#saveAgent")?.addEventListener("click", async () => {
+  if (agentBusy) return;
+
+  const name = $("#agentName").value.trim();
+  const role = $("#agentRole").value.trim();
+  const description = $("#agentDescription").value.trim();
+  const instructions = $("#agentInstructions").value.trim();
+
+  if (!name || !role) {
+    setText("#agentFormMessage", "Ajan adı ve rolü zorunludur.");
+    return;
+  }
+
+  agentBusy = true;
+  $("#saveAgent").disabled = true;
+
+  const payload = {
+    name,
+    role,
+    description,
+    instructions
+  };
+
+  try {
+    if (editingAgentId) {
+      await api(`/api/agents/${encodeURIComponent(editingAgentId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      setText("#agentFormMessage", "Ajan güncellendi.");
+    } else {
+      await api("/api/agents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      setText("#agentFormMessage", "Yeni ajan oluşturuldu.");
+    }
+
+    resetAgentForm();
+    await loadAgents();
+  } catch (error) {
+    setText("#agentFormMessage", error.message);
+  } finally {
+    agentBusy = false;
+    $("#saveAgent").disabled = false;
+  }
+});
+
+async function deleteAgent(agent) {
+  if (isProtectedAgent(agent) || agentBusy) return;
+
+  const confirmed = confirm(
+    `"${agent.name}" ajanını silmek istediğine emin misin?`
+  );
+
+  if (!confirmed) return;
+
+  agentBusy = true;
+
+  try {
+    await api(`/api/agents/${encodeURIComponent(agent.id)}`, {
+      method: "DELETE"
+    });
+
+    await loadAgents();
+    setText("#agentFormMessage", "Ajan silindi.");
+  } catch (error) {
+    setText("#agentFormMessage", error.message);
+  } finally {
+    agentBusy = false;
+  }
+}
+
+$("#refreshAgents")?.addEventListener("click", loadAgents);
+
+// MULTI-AGENT EXECUTION
+
+$("#runAgents")?.addEventListener("click", async () => {
+  if (agentBusy) return;
+
+  const task = $("#teamTask").value.trim();
+
+  const agentIds = Array.from(
+    $$("#agentChecks input:checked")
+  ).map(input => input.value);
+
+  if (!task) {
+    setText("#teamResult", "Önce görev tanımını yaz.");
+    return;
+  }
+
+  if (!agentIds.length) {
+    setText("#teamResult", "En az bir ajan seçmelisin.");
+    return;
+  }
+
+  if (agentIds.length > 6) {
+    setText("#teamResult", "En fazla 6 ajan seçebilirsin.");
+    return;
+  }
+
+  agentBusy = true;
+  $("#runAgents").disabled = true;
+  setText("#runAgents", "Ajanlar çalışıyor...");
+
+  const resultBox = $("#teamResult");
+  resultBox.replaceChildren();
+
+  const loading = document.createElement("div");
+  loading.className = "agentOutput";
+  loading.textContent = "Ajan takımı görevi yürütüyor. Lütfen bekle...";
+  resultBox.append(loading);
+
+  try {
+    const data = await api("/api/agents/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        task,
+        agentIds
+      })
+    });
+
+    resultBox.replaceChildren();
+
+    const results = data.results || data.outputs || [];
+
+    if (Array.isArray(results) && results.length) {
+      results.forEach((result, index) => {
+        const output = document.createElement("div");
+        output.className = "agentOutput";
+
+        const heading = document.createElement("strong");
+        heading.textContent =
+          result.agentName ||
+          result.name ||
+          `Ajan ${index + 1}`;
+
+        const content = document.createElement("div");
+        content.textContent =
+          result.output ||
+          result.response ||
+          result.result ||
+          (typeof result === "string"
+            ? result
+            : JSON.stringify(result, null, 2));
+
+        output.append(heading, content);
+        resultBox.append(output);
+      });
+    }
+
+    if (data.answer) {
+      const finalOutput = document.createElement("div");
+      finalOutput.className = "agentOutput";
+
+      const heading = document.createElement("strong");
+      heading.textContent = "ATLAS COORDINATOR";
+
+      const content = document.createElement("div");
+      content.textContent = data.answer;
+
+      finalOutput.append(heading, content);
+      resultBox.append(finalOutput);
+    }
+
+    if (!results.length && !data.answer) {
+      const output = document.createElement("div");
+      output.className = "agentOutput";
+      output.textContent = JSON.stringify(data, null, 2);
+      resultBox.append(output);
+    }
+  } catch (error) {
+    resultBox.replaceChildren();
+
+    const output = document.createElement("div");
+    output.className = "agentOutput";
+    output.textContent = "Görev başarısız: " + error.message;
+
+    resultBox.append(output);
+  } finally {
+    agentBusy = false;
+    $("#runAgents").disabled = false;
+    setText("#runAgents", "Seçili ajanları çalıştır");
+    updateAgentStats();
   }
 });
