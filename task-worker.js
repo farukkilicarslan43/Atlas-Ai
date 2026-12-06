@@ -69,7 +69,7 @@ function createTaskWorker({pool,providerRequest,recordUserUsage,logger=console,p
           next_run_at=CASE WHEN $1='pending' THEN NOW()+($3*INTERVAL '1 minute') ELSE NULL END,
           completed_at=CASE WHEN $1='failed' THEN NOW() ELSE NULL END,updated_at=NOW()
         WHERE id=$4 AND status='running'
-      `,[retry?"pending":"failed",message,delay,job.id]).catch(()=>{});
+      `,[retry?"queued":"failed",message,delay,job.id]).catch(()=>{});
       await pool.query(`
         UPDATE atlas_task_runs SET status='failed',error=$1,finished_at=NOW()
         WHERE id=$2
