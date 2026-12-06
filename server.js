@@ -34,9 +34,10 @@ app.use(helmet({
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
+const API_RATE_LIMIT = Math.max(120, Math.min(6000, Number(process.env.ATLAS_API_RATE_LIMIT) || 1200));
 app.use("/api", rateLimit({
   windowMs: 60 * 1000,
-  limit: 100,
+  limit: API_RATE_LIMIT,
   standardHeaders: "draft-7",
   legacyHeaders: false
 }));
@@ -207,10 +208,10 @@ function getModel() {
 }
 
 const PLAN_CATALOG = {
-  free: { name: "Free", priceMonthly: 0, monthlyRequests: 100, projects: 3, agents: 3, fileMb: 5, webResearch: false, multiAgent: false, apiAccess: false },
-  plus: { name: "Plus", priceMonthly: 249, monthlyRequests: 1000, projects: 20, agents: 6, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: false },
-  pro: { name: "Pro", priceMonthly: 499, monthlyRequests: 5000, projects: 100, agents: 20, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: true },
-  business: { name: "Business", priceMonthly: null, monthlyRequests: 20000, projects: 500, agents: 100, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: true }
+  free: { name: "Free", priceMonthly: 0, monthlyRequests: null, projects: 3, agents: 3, fileMb: 5, webResearch: false, multiAgent: false, apiAccess: false },
+  plus: { name: "Plus", priceMonthly: 249, monthlyRequests: null, projects: 20, agents: 6, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: false },
+  pro: { name: "Pro", priceMonthly: 499, monthlyRequests: null, projects: 100, agents: 20, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: true },
+  business: { name: "Business", priceMonthly: null, monthlyRequests: null, projects: 500, agents: 100, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: true }
 };
 
 async function getSubscription(userId) {
@@ -222,7 +223,7 @@ async function getSubscription(userId) {
   }
   const plan = PLAN_CATALOG[subscription.plan] ? subscription.plan : "free";
   const usage = await query(`SELECT COALESCE(SUM(request_count),0)::int AS used FROM atlas_usage WHERE user_id=$1 AND created_at >= date_trunc('month',NOW())`, [userId]);
-  return { ...subscription, plan, details: PLAN_CATALOG[plan], usage: usage.rows[0].used, remaining: Math.max(0, PLAN_CATALOG[plan].monthlyRequests - usage.rows[0].used) };
+  return { ...subscription, plan, details: PLAN_CATALOG[plan], usage: usage.rows[0].used, remaining: PLAN_CATALOG[plan].monthlyRequests == null ? null : Math.max(0, PLAN_CATALOG[plan].monthlyRequests - usage.rows[0].used) };
 }
 
 async function recordUserUsage(userId, inputTokens=0, outputTokens=0, providerOverride=null, modelOverride=null) {
@@ -234,7 +235,7 @@ function requirePlanFeature(feature) {
     try {
       const sub = await getSubscription(req.session.user.id);
       if (sub.status !== "active") return res.status(402).json({ success:false, code:"SUBSCRIPTION_INACTIVE", error:"Aboneliğin etkin değil." });
-      if (sub.usage >= sub.details.monthlyRequests) return res.status(429).json({ success:false, code:"PLAN_LIMIT_REACHED", error:`Aylık kullanım sınırına ulaştın. ${sub.details.name} paketinde aylık ${sub.details.monthlyRequests} istek bulunuyor.`, subscription:sub });
+      if (Number.isFinite(sub.details.monthlyRequests) && sub.usage >= sub.details.monthlyRequests) return res.status(429).json({ success:false, code:"PLAN_LIMIT_REACHED", error:`Aylık kullanım sınırına ulaştın. ${sub.details.name} paketinde aylık ${sub.details.monthlyRequests} istek bulunuyor.`, subscription:sub });
       if (feature && !sub.details[feature]) return res.status(403).json({ success:false, code:"PLAN_UPGRADE_REQUIRED", error:"Bu özellik Plus veya üzeri pakette kullanılabilir.", requiredPlan:"plus", currentPlan:sub.plan });
       req.atlasSubscription = sub;
       next();
@@ -760,15 +761,8 @@ app.get("/api/health", (req, res) => {
 });
 
 function getPublicCapabilities() {
-  const providers = {
-    groq: Boolean(CONFIG.groqKey),
-    openai: Boolean(CONFIG.openaiKey),
-    gemini: Boolean(CONFIG.geminiKey),
-    anthropic: Boolean(CONFIG.anthropicKey)
-  };
   return {
-    providers,
-    configuredProviders: Object.keys(providers).filter(name => providers[name]),
+    modelRouting: true,
     webResearch: Boolean(CONFIG.tavilyKey),
     subscriptions: true,
     subscriptionRequests: true,
@@ -799,10 +793,10 @@ app.get("/api/status", async (req, res) => {
     res.json({
       success: true,
       name: "ATLAS AI",
-      version: "4.1.0",
+      version: "5.0.0-preview.1",
       status: "online",
-      provider: CONFIG.provider,
-      model: getModel(),
+      engine: "ATLAS Core",
+      routing: "automatic",
       agents: agents.length,
       database: "connected",
       capabilities
