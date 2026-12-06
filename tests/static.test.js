@@ -478,3 +478,30 @@ test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing 
   assert.ok(css.includes(".navGroup.collapsed"));
   assert.ok(server.includes('app.get("/atlas-8.css"'));
 });
+
+
+test("ATLAS chat defaults to quick mode so free users can chat without Plus", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(html, /<option value="quick" selected>Hızlı sohbet<\\/option>/);
+  assert.match(server, /app.post\("\/api\/chat\/stream", requireLogin, requirePlanFeature\(null\)/);
+  assert.match(server, /if \(wantsAgents && !req\.atlasSubscription\.details\.multiAgent\)/);
+});
+test("Gmail integration is opt-in, read-only and stores encrypted refresh tokens", () => {
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS atlas_google_connections/);
+  assert.match(server, /gmail\\.readonly/);
+  assert.match(server, /encryptGmailToken/);
+  assert.match(server, /includeGmail/);
+  assert.match(html, /id="useGmail" disabled/);
+  assert.match(html, /id="integrations"/);
+});
+test("configured ATLAS owner receives developer role and developer privileges", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /ATLAS_OWNER_EMAIL/);
+  assert.match(server, /role='developer'/);
+  assert.match(server, /role === "developer"/);
+  assert.match(server, /isPrivilegedUser\(req\)/);
+});
