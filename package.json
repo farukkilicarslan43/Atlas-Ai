@@ -3,9 +3,11 @@
   "name": "atlas-ai",
   "version": "2.0.0",
   "private": true,
-  "description": "ATLAS AI Advanced Multi-Agent Platform",
+  "description": "ATLAS AI Advanced Multi-Agent AI Platform",
+  "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js"
   },
   "engines": {
     "node": ">=20"
@@ -20,6 +22,8 @@
     "express-rate-limit": "^8.1.0",
     "bcryptjs": "^3.0.2",
     "express-session": "^1.18.2",
-    "connect-pg-simple": "^10.0.0"
+    "connect-pg-simple": "^10.0.0",
+    "cors": "^2.8.5",
+    "uuid": "^11.1.0"
   }
 }
