@@ -464,7 +464,7 @@ test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing 
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(root, "atlas-8.css"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.ok(html.includes("/atlas-8.css?v=8.2.0"));
+  assert.ok(html.includes("/atlas-8.css?v=8.3.0"));
   assert.ok(html.includes('id="commandPalette"'));
   assert.ok(html.includes('id="commandSearch"'));
   assert.ok(!html.includes('id="lang"'));
@@ -483,7 +483,7 @@ test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing 
 test("ATLAS chat defaults to quick mode so free users can chat without Plus", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.match(html, /<option value="quick" selected>Hızlı sohbet<\\/option>/);
+  assert.ok(html.includes('<option value="quick" selected>Hızlı sohbet</option>'));
   assert.match(server, /app.post\("\/api\/chat\/stream", requireLogin, requirePlanFeature\(null\)/);
   assert.match(server, /if \(wantsAgents && !req\.atlasSubscription\.details\.multiAgent\)/);
 });
@@ -492,7 +492,7 @@ test("Gmail integration is opt-in, read-only and stores encrypted refresh tokens
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(schema, /CREATE TABLE IF NOT EXISTS atlas_google_connections/);
-  assert.match(server, /gmail\\.readonly/);
+  assert.ok(server.includes("gmail.readonly"));
   assert.match(server, /encryptGmailToken/);
   assert.match(server, /includeGmail/);
   assert.match(html, /id="useGmail" disabled/);
