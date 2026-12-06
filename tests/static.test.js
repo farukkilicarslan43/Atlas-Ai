@@ -430,6 +430,7 @@ test("ATLAS 6.1 durable task queue is integrated with ownership, retries and run
   assert.match(worker, /FOR UPDATE OF t SKIP LOCKED/);
   assert.match(worker, /atlas_task_runs/);
   assert.match(worker, /attempt_count<job.max_attempts/);
+  assert.match(worker, /retry\?"queued":"failed"/);
   assert.match(worker, /status='running'/);
   assert.match(server, /createTaskWorker/);
   assert.match(server, /taskWorker.start\(\)/);
