@@ -170,3 +170,50 @@ CREATE INDEX IF NOT EXISTS idx_atlas_usage_user
 
 CREATE INDEX IF NOT EXISTS idx_atlas_tasks_project
   ON atlas_tasks(project_id, created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS atlas_webhook_deliveries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  webhook_id UUID REFERENCES atlas_webhooks(id) ON DELETE CASCADE,
+  event TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued',
+  response_code INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS atlas_idempotency (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES atlas_users(id) ON DELETE CASCADE,
+  idempotency_key TEXT NOT NULL,
+  response JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, idempotency_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_atlas_keys_user ON atlas_api_keys(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_atlas_webhooks_user ON atlas_webhooks(user_id, created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS atlas_webhook_deliveries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  webhook_id UUID REFERENCES atlas_webhooks(id) ON DELETE CASCADE,
+  event TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued',
+  response_code INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS atlas_idempotency (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES atlas_users(id) ON DELETE CASCADE,
+  idempotency_key TEXT NOT NULL,
+  response JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id,idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS idx_atlas_keys_user ON atlas_api_keys(user_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_atlas_webhooks_user ON atlas_webhooks(user_id,created_at DESC);
+
+
+ALTER TABLE atlas_api_keys ADD COLUMN IF NOT EXISTS daily_token_limit INTEGER NOT NULL DEFAULT 100000;
+ALTER TABLE atlas_api_keys ADD COLUMN IF NOT EXISTS rpm_limit INTEGER NOT NULL DEFAULT 30;
+CREATE INDEX IF NOT EXISTS idx_atlas_usage_key_day ON atlas_usage(api_key_id,created_at DESC);
