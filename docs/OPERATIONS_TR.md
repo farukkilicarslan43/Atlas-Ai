@@ -31,3 +31,12 @@
 ## Geri dönüş
 
 Önceki çalışan Git commit'ine dönmek, veritabanını sıfırlamaktan daha güvenlidir. Şema değişikliği veri kaybına yol açabilecekse önce yedek üzerinde geri dönüş provası yap.
+
+
+## ATLAS 6.0 automation scheduler
+
+- `ATLAS_AUTOMATION_POLL_MS`: optional polling interval in milliseconds (default 30000).
+- `ATLAS_AUTOMATION_BATCH_SIZE`: optional maximum number of due automations claimed per poll (default 2, maximum 10).
+- The scheduler uses PostgreSQL row locks, so replicas coordinate without running the same due row concurrently.
+- Interval schedules are 15 minutes to 7 days. Jobs run only while at least one application replica is online; due jobs remain persisted in PostgreSQL during restarts.
+- Provider API usage and failures are written to the existing automation run history.
