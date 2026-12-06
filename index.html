@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070b13">
+  <meta name="theme-color" content="#080d18">\n  <meta name="application-name" content="ATLAS AI 5.0">
   <meta name="description" content="ATLAS AI Advanced Multi-Agent Command Center">
   <title>ATLAS AI · Unified Intelligence Platform</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=5.0.2">
   <link rel="stylesheet" href="/vendor/codemirror/lib/codemirror.css">
   <link rel="stylesheet" href="/vendor/codemirror/theme/dracula.css">
 </head>
@@ -63,24 +63,39 @@
 
   <main>
     <section id="dashboard" class="view active">
-      <div class="dashboardWelcome"><div><div class="eyebrow">ATLAS INTELLIGENCE PLATFORM</div><h1>Kontrol merkezi<span>.</span></h1><p>Tüm çalışma alanın, ajanların ve geliştirici araçların tek yerde.</p></div><div class="liveStatus"><i></i><span id="dashStatus">Sistem kontrol ediliyor</span></div></div>
-      <div class="metricGrid">
-        <div class="metricCard"><small>ATLAS AI MOTORU</small><b id="dashProvider">ATLAS Core</b><span id="dashModel">Akıllı model yönlendirme</span></div>
-        <div class="metricCard"><small>UZMAN AJANLAR</small><b id="dashAgents">—</b><span>Hazır ajan altyapısı</span></div>
-        <div class="metricCard"><small>API İSTEKLERİ</small><b id="dashRequests">—</b><span>Hesap kullanım toplamı</span></div>
-        <div class="metricCard"><small>VERİTABANI</small><b id="dashDatabase">—</b><span>Bağlantı durumu</span></div>
+      <div class="atlasHomeTop">
+        <div><div class="eyebrow">ATLAS INTELLIGENCE / WORKSPACE</div><div class="atlasHomeTitle">Her şey kontrol altında<span>.</span></div><p>Fikirlerini projelere, projelerini çalışan sistemlere dönüştür.</p></div>
+        <div class="atlasLive"><i></i><span id="dashStatus">Sistem kontrol ediliyor</span></div>
       </div>
-      <div class="dashboardGrid"><div class="panel"><div class="panelTitle"><h3>Hızlı erişim</h3><span>WORKSPACE</span></div><div class="quickGrid">
-        <button data-go="chat"><b>◈</b><strong>Yeni sohbet</strong><small>ATLAS ile çalışmaya başla</small></button>
-        <button data-go="studio"><b>✧</b><strong>Ajan oluştur</strong><small>Uzman AI ajanlarını yönet</small></button>
-        <button data-go="projects"><b>▣</b><strong>Proje oluştur</strong><small>Dosyalarını ve görevlerini düzenle</small></button>
-        <button data-go="apicenter"><b>⌁</b><strong>API anahtarları</strong><small>ATLAS API erişimini yönet</small></button>
-        <button data-go="search"><b>⌕</b><strong>Araştırma yap</strong><small>Web araştırma alanını aç</small></button>
-        <button data-go="developer"><b>⌘</b><strong>Developer Lab</strong><small>API dokümanı ve araçlar</small></button>
-      </div></div><div class="panel"><div class="panelTitle"><h3>Son sohbetler</h3><button class="subtleBtn" data-go="conversations">Tümünü gör ↗</button></div><div id="dashRecent" class="simpleList">Sohbetler için giriş yap.</div></div></div>
-      <div class="panel"><div class="panelTitle"><h3>Platform modülleri</h3><span>MODULES</span></div><div class="moduleChips"><span>AI Chat</span><span>Multi-Agent</span><span>Projects</span><span>Research</span><span>API Gateway</span><span>Usage Analytics</span><span>Workflows</span><span>Developer Tools</span><span>Persistent Memory</span></div></div>
+      <div class="atlasHero">
+        <div class="atlasHeroContent">
+          <div class="atlasHeroBadge"><span>✦</span> UNIFIED AI WORKSPACE · 5.0 PREVIEW</div>
+          <h1>Yalnızca sohbet etme.<br><em>Bir şeyler inşa et.</em></h1>
+          <p>ATLAS; yapay zekâ modellerini, uzman ajanları, araştırmayı ve geliştirme araçlarını tek bir çalışma alanında birleştirir.</p>
+          <div class="atlasHeroActions"><button class="atlasPrimaryAction" data-go="chat">◈　Yeni oturum başlat</button><button class="atlasSecondaryAction" data-go="studio">✧　Ajan stüdyosunu aç</button></div>
+        </div>
+        <div class="atlasHeroVisual" aria-hidden="true"><div class="atlasOrbit atlasOrbitOne"></div><div class="atlasOrbit atlasOrbitTwo"></div><div class="atlasCore"><span>A</span><small>ATLAS CORE</small></div><i class="atlasNode atlasNodeOne"></i><i class="atlasNode atlasNodeTwo"></i><i class="atlasNode atlasNodeThree"></i></div>
+        <div class="atlasHeroFoot"><span><i></i> INTELLIGENCE ENGINE</span><span>PRIVATE WORKSPACE</span><span>BUILT TO SCALE</span></div>
+      </div>
+      <div class="atlasSectionHeading"><div><small>LIVE OVERVIEW</small><h2>Çalışma alanı özeti</h2></div><button data-go="settings" class="atlasTextAction">Sistem ayrıntıları ↗</button></div>
+      <div class="atlasMetrics">
+        <div class="atlasMetric"><div class="atlasMetricIcon violet">◈</div><small>AI MOTORU</small><b id="dashProvider">ATLAS Core</b><span id="dashModel">Akıllı model yönlendirme</span></div>
+        <div class="atlasMetric"><div class="atlasMetricIcon cyan">✧</div><small>UZMAN AJANLAR</small><b id="dashAgents">—</b><span>Hazır ajan altyapısı</span></div>
+        <div class="atlasMetric"><div class="atlasMetricIcon blue">⌁</div><small>API İSTEKLERİ</small><b id="dashRequests">—</b><span>Hesap kullanım toplamı</span></div>
+        <div class="atlasMetric"><div class="atlasMetricIcon green">▤</div><small>VERİTABANI</small><b id="dashDatabase">—</b><span>Bağlantı durumu</span></div>
+      </div>
+      <div class="atlasSectionHeading"><div><small>YOUR TOOLKIT</small><h2>Hızlı başlangıç</h2></div><span class="atlasMutedMeta">İŞ AKIŞINI SEÇ</span></div>
+      <div class="atlasLaunchGrid">
+        <button data-go="chat" class="atlasLaunchCard atlasLaunchMain"><span class="atlasLaunchIcon">◈</span><span class="atlasLaunchTag">01 / THINK</span><strong>AI Komuta Merkezi</strong><small>Modellerle konuş, dosyaları analiz et ve görevleri yürüt.</small><b>Oturum aç　↗</b></button>
+        <button data-go="studio" class="atlasLaunchCard"><span class="atlasLaunchIcon">✧</span><span class="atlasLaunchTag">02 / CREATE</span><strong>Ajan Stüdyosu</strong><small>Uzman ajanlar oluştur, yapılandır ve çalıştır.</small><b>Stüdyoya git　↗</b></button>
+        <button data-go="projects" class="atlasLaunchCard"><span class="atlasLaunchIcon">▣</span><span class="atlasLaunchTag">03 / BUILD</span><strong>Projeler</strong><small>Dosyalarını, notlarını ve geliştirme süreçlerini yönet.</small><b>Projeleri aç　↗</b></button>
+        <button data-go="search" class="atlasLaunchCard"><span class="atlasLaunchIcon">⌕</span><span class="atlasLaunchTag">04 / DISCOVER</span><strong>Araştırma Merkezi</strong><small>Kaynakları incele, bilgiyi derle ve rapor oluştur.</small><b>Araştırmaya başla　↗</b></button>
+      </div>
+      <div class="atlasBottomGrid">
+        <div class="atlasPanel"><div class="atlasPanelHead"><div><small>RECENT ACTIVITY</small><h3>Son sohbetler</h3></div><button data-go="conversations">Tüm geçmiş ↗</button></div><div id="dashRecent" class="simpleList">Sohbetler için giriş yap.</div></div>
+        <div class="atlasPanel"><div class="atlasPanelHead"><div><small>PLATFORM ECOSYSTEM</small><h3>Platform modülleri</h3></div><span class="atlasModuleCount">09 MODULES</span></div><div class="atlasModuleGrid"><span>AI Chat</span><span>Multi-Agent</span><span>Projects</span><span>Research</span><span>API Gateway</span><span>Analytics</span><span>Workflows</span><span>Developer Tools</span><span>Memory</span></div></div>
+      </div>
     </section>
-
 
     <section id="prompts" class="view">
       <div class="pageHead"><div><div class="eyebrow">PROMPT ENGINEERING</div><h2>Prompt kütüphanesi</h2><p>Tekrar kullandığın talimatları sakla, kategorilere ayır ve tek dokunuşla kopyala.</p></div><button id="refreshPrompts">↻ Yenile</button></div>
