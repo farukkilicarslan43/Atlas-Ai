@@ -337,6 +337,14 @@ test("ATLAS 5.0 automatically fails over across configured providers without exp
   assert.match(server, /console\.warn\("\[ATLAS routing\] Provider attempt failed:/);
 });
 
+test("model profiles can fail over when their preferred provider is unavailable", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const chatRoute = server.slice(server.indexOf('app.post("/api/chat"'), server.indexOf('app.post("/api/chat"', server.indexOf('app.post("/api/chat"') + 1));
+  assert.match(chatRoute, /routeOptions = \{ provider: selectedProfile\.rows\[0\]\.provider/);
+  assert.match(server, /If this profile provider is unavailable, the router may safely fall back/);
+  assert.doesNotMatch(chatRoute, /configuredKeys\[routeOptions\.provider\]/);
+});
+
 test("ATLAS 5.0 public status hides upstream provider brands", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
