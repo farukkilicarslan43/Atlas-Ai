@@ -820,6 +820,8 @@ function getPublicCapabilities() {
     workspacePreferences: true,
     automaticPayments: false,
     webhookDeliveryWorker: false,
+    scheduledAutomations: true,
+    automationWorker: true,
     voice: "browser-speech",
     realtimeVoiceModel: false,
     modelProfiles: true,
@@ -840,7 +842,7 @@ app.get("/api/status", async (req, res) => {
     res.json({
       success: true,
       name: "ATLAS AI",
-      version: "5.0.0-preview.1",
+      version: "6.0.0",
       status: "online",
       engine: "ATLAS Core",
       routing: "automatic",
