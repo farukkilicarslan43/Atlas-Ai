@@ -10,6 +10,10 @@ let voiceRecognition = null;
 let voiceSpeaking = false;
 let lastAssistantText = "";
 let voiceRestartTimer = null;
+let voiceSpeechQueue = [];
+let voiceSpeechBuffer = "";
+let voiceStreamActive = false;
+let voiceStreamDone = false;
 
 async function api(url, options = {}) {
   const response = await fetch(url, options);
@@ -94,7 +98,7 @@ $$("[data-prompt]").forEach(button => {
   });
 });
 
-async function streamChat(message, waitNode) {
+async function streamChat(message, waitNode, onChunk = null) {
   const response = await fetch("/api/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
@@ -128,6 +132,7 @@ async function streamChat(message, waitNode) {
       const delta = chunk.choices?.[0]?.delta?.content;
       if (typeof delta === "string" && delta) {
         answer += delta;
+        if (typeof onChunk === "function") onChunk(delta);
         if (output) output.textContent = answer;
         const messages = $("#messages");
         if (messages) messages.scrollTop = messages.scrollHeight;
@@ -185,9 +190,17 @@ async function sendMessage() {
       !$("#useWeb")?.checked &&
       $("#mode")?.value !== "team";
     let data;
+    let streamedVoice = false;
     if (canStream) {
-      const answer = await streamChat(message, wait);
-      data = { answer };
+      streamedVoice = startStreamingSpeech();
+      try {
+        const answer = await streamChat(message, wait, streamedVoice ? queueStreamingSpeech : null);
+        data = { answer };
+        if (streamedVoice) finishStreamingSpeech();
+      } catch (error) {
+        if (streamedVoice) cancelStreamingSpeech();
+        throw error;
+      }
     } else {
       data = await api("/api/chat", {
         method: "POST",
@@ -204,7 +217,7 @@ async function sendMessage() {
     if (data.answer) {
       add("ATLAS", data.answer);
       lastAssistantText = data.answer;
-      if (voiceMode) speakAssistant(data.answer);
+      if (voiceMode && !streamedVoice) speakAssistant(data.answer);
     } else if (!data.plan && !data.build && !data.analysis && !data.audit) {
       add("ATLAS", "Sunucudan yanıt geldi ancak gösterilecek içerik bulunamadı.");
     }
@@ -295,6 +308,91 @@ function startVoiceRecognition() {
   catch { voiceRecognition = null; }
 }
 
+function startStreamingSpeech() {
+  if (!voiceMode || !("speechSynthesis" in window)) return false;
+  stopVoiceRecognition();
+  window.speechSynthesis.cancel();
+  voiceSpeechQueue = [];
+  voiceSpeechBuffer = "";
+  voiceStreamActive = true;
+  voiceStreamDone = false;
+  voiceSpeaking = true;
+  setVoiceStatus("ATLAS yanıtı hazırlıyor…");
+  return true;
+}
+
+function queueStreamingSpeech(text) {
+  if (!voiceStreamActive || !text) return;
+  voiceSpeechBuffer += text;
+  while (voiceSpeechBuffer.trim()) {
+    const boundary = voiceSpeechBuffer.search(/[.!?…](?:\\s|$)/);
+    if (boundary >= 0) {
+      const sentence = voiceSpeechBuffer.slice(0, boundary + 1).trim();
+      voiceSpeechBuffer = voiceSpeechBuffer.slice(boundary + 1).trimStart();
+      if (sentence) voiceSpeechQueue.push(sentence);
+      continue;
+    }
+    if (voiceSpeechBuffer.length > 220) {
+      const splitAt = voiceSpeechBuffer.lastIndexOf(" ", 220);
+      if (splitAt > 80) {
+        voiceSpeechQueue.push(voiceSpeechBuffer.slice(0, splitAt).trim());
+        voiceSpeechBuffer = voiceSpeechBuffer.slice(splitAt + 1);
+        continue;
+      }
+    }
+    break;
+  }
+  speakNextStreamingChunk();
+}
+
+function speakNextStreamingChunk() {
+  if (!voiceStreamActive || !("speechSynthesis" in window)) return;
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+  const text = voiceSpeechQueue.shift();
+  if (!text) {
+    if (voiceStreamDone) {
+      voiceStreamActive = false;
+      voiceSpeaking = false;
+      if (voiceMode) {
+        setVoiceStatus("Yanıtlandı. Seni dinliyorum…");
+        voiceRestartTimer = setTimeout(startVoiceRecognition, 350);
+      } else setVoiceStatus("Sesli yanıt tamamlandı");
+    } else {
+      setVoiceStatus("ATLAS yanıt hazırlıyor…");
+    }
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "tr-TR";
+  utterance.rate = 1;
+  const turkishVoice = window.speechSynthesis.getVoices()
+    .find(voice => voice.lang?.toLowerCase().startsWith("tr"));
+  if (turkishVoice) utterance.voice = turkishVoice;
+  utterance.onstart = () => {
+    voiceSpeaking = true;
+    setVoiceStatus("ATLAS konuşuyor…");
+  };
+  utterance.onend = () => speakNextStreamingChunk();
+  utterance.onerror = () => speakNextStreamingChunk();
+  window.speechSynthesis.speak(utterance);
+}
+
+function finishStreamingSpeech() {
+  if (!voiceStreamActive) return;
+  if (voiceSpeechBuffer.trim()) voiceSpeechQueue.push(voiceSpeechBuffer.trim());
+  voiceSpeechBuffer = "";
+  voiceStreamDone = true;
+  speakNextStreamingChunk();
+}
+
+function cancelStreamingSpeech() {
+  voiceStreamActive = false;
+  voiceStreamDone = true;
+  voiceSpeechQueue = [];
+  voiceSpeechBuffer = "";
+  voiceSpeaking = false;
+}
+
 function speakAssistant(text) {
   if (!("speechSynthesis" in window) || !text) {
     setVoiceStatus("Bu tarayıcı sesli yanıtı desteklemiyor.");
@@ -345,6 +443,7 @@ $("#voice")?.addEventListener("click", () => {
   } else {
     stopVoiceRecognition();
     voiceSpeaking = false;
+    cancelStreamingSpeech();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setVoiceStatus("Sesli mod kapalı");
   }
