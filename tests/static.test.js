@@ -325,6 +325,16 @@ test("local developer editor and interactive analytics libraries are bundled", (
 });
 
 
+test("voice mode queues spoken sentences while streamed text arrives", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.match(app, /function startStreamingSpeech\(\)/);
+  assert.match(app, /function queueStreamingSpeech\(text\)/);
+  assert.match(app, /function speakNextStreamingChunk\(\)/);
+  assert.match(app, /function finishStreamingSpeech\(\)/);
+  assert.match(app, /onChunk\(delta\)/);
+  assert.match(app, /streamedVoice \? queueStreamingSpeech : null/);
+  assert.match(app, /if \(voiceMode && !streamedVoice\) speakAssistant/);
+});
 test("standard chat uses authenticated server-sent streaming while advanced chat keeps the full endpoint", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
