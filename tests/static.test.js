@@ -54,7 +54,7 @@ test("API routes are present in server source", () => {
 
 test("all browser assets are served", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  for (const asset of ["/app.js", "/style.css", "/atlas-6.css", "/atlas-ui.js"])
+  for (const asset of ["/app.js", "/style.css", "/atlas-6.css", "/atlas-8.css", "/atlas-ui.js"])
     assert.ok(
       server.includes(`app.get(\"${asset}\"`),
       `Missing asset route ${asset}`
@@ -457,4 +457,24 @@ test("ATLAS 7.0 premium design system is loaded globally and remains responsive"
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /:focus-visible/);
+});
+
+
+test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing modules", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "atlas-8.css"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(html, /atlas-8\\.css\\?v=8\\.0\\.0/);
+  assert.match(html, /id="dashRecent"/);
+  assert.match(html, /id="dashProvider"/);
+  assert.match(html, /id="messages"/);
+  assert.match(html, /id="prompt"/);
+  assert.match(html, /id="send"/);
+  for (const moduleId of ["studio", "modelrouter", "workflows", "automations", "apicenter", "settings"])
+    assert.match(html, new RegExp('id="' + moduleId + '"'));
+  assert.match(css, /--v8-accent:#c5f36b/);
+  assert.match(css, /#chat \\.composer/);
+  assert.match(css, /\\.studioGrid/);
+  assert.match(css, /@media\\(max-width:760px\\)/);
+  assert.match(server, /app\\.get\\("\\/atlas-8\\.css"/);
 });
