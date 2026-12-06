@@ -1,12 +1,12 @@
 {
   "name": "atlas-ai",
-  "version": "5.0.0-preview.1",
+  "version": "6.0.0",
   "private": true,
-  "description": "ATLAS AI unified intelligence and developer platform",
+  "description": "ATLAS AI 6.0 unified intelligence, automation and developer platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js && node --check atlas-ui.js && node --check billing.js && node --check sdk/javascript/atlas.js && node --check workspace.js && node --check automation.js && node --check developer.js && node --check platform.js && node --check ide.js",
+    "check": "node --check server.js && node --check automation-worker.js && node --check app.js && node --check atlas-ui.js && node --check billing.js && node --check sdk/javascript/atlas.js && node --check workspace.js && node --check automation.js && node --check developer.js && node --check platform.js && node --check ide.js",
     "test": "node --test tests/*.test.js"
   },
   "engines": {
