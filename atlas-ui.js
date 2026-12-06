@@ -66,11 +66,21 @@
     } catch(e) { say('#workflowMessage',`Proje listesi için giriş yap: ${e.message}`); return []; }
   }
   async function loadWorkflows() {
-    try { const d=await request('/api/workflows'); fill('#workflowList',(d.workflows||[]).map(w=>row(w.name,`${w.status} · ${w.description||''}`,[
-      {label:'AI ile çalıştır',click:async()=>{try{const result=await request(`/api/workflows/${encodeURIComponent(w.id)}/run`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});alert(result.output||'Görev tamamlandı.');loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
-      {label:'Tamamlandı',click:async()=>{try{await request(`/api/workflows/${encodeURIComponent(w.id)}`,json('PATCH',{status:'completed'}));loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
-      {label:'Sil',click:async()=>{if(!confirm('Görev silinsin mi?'))return;try{await request(`/api/workflows/${encodeURIComponent(w.id)}`,{method:'DELETE'});loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}}
-    ])), 'Henüz iş akışı görevi yok.'); } catch(e) { fill('#workflowList',[],`Giriş gerekli: ${e.message}`); }
+    try {
+      const d=await request('/api/workflows');
+      fill('#workflowList',(d.workflows||[]).map(w=>row(
+        w.name,
+        `${w.status} · Deneme ${w.attempt_count||0}/${w.max_attempts||3} · ${w.description||''}${w.last_error?' · Son hata: '+w.last_error:''}`,
+        [
+          {label:'Kuyruğa al',click:async()=>{try{await request(`/api/workflows/${encodeURIComponent(w.id)}/queue`,json('POST',{}));say('#workflowMessage','Görev arka plan kuyruğuna alındı.');loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
+          {label:'Geçmiş',click:async()=>{try{const h=await request(`/api/workflows/${encodeURIComponent(w.id)}/runs`);alert((h.runs||[]).map(x=>`#${x.attempt} · ${x.status}\\n${x.output||x.error||''}`).join('\\n\\n')||'Henüz çalışma geçmişi yok.');}catch(e){say('#workflowMessage',e.message);}}},
+          {label:'İptal',click:async()=>{try{await request(`/api/workflows/${encodeURIComponent(w.id)}`,json('PATCH',{status:'cancelled'}));loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
+          {label:'Yeniden dene',click:async()=>{try{await request(`/api/workflows/${encodeURIComponent(w.id)}/retry`,json('POST',{}));loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
+          {label:'AI ile hemen çalıştır',click:async()=>{try{const result=await request(`/api/workflows/${encodeURIComponent(w.id)}/run`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});alert(result.output||'Görev tamamlandı.');loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
+          {label:'Sil',click:async()=>{if(!confirm('Bu görev silinsin mi?'))return;try{await request(`/api/workflows/${encodeURIComponent(w.id)}`,{method:'DELETE'});loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}}
+        ]
+      )), 'Henüz iş akışı görevi yok.');
+    } catch(e) { fill('#workflowList',[],`Giriş gerekli: ${e.message}`); }
   }
   async function loadMemory() {
     const id=$('#memoryProject')?.value; if(!id){say('#memoryOutput','Önce bir proje seç.');return;}
