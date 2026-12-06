@@ -94,6 +94,67 @@ $$("[data-prompt]").forEach(button => {
   });
 });
 
+async function streamChat(message, waitNode) {
+  const response = await fetch("/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+    body: JSON.stringify({
+      message,
+      modelProfileId: $("#chatModelProfile")?.value || null,
+      projectId: currentProject?.id || null
+    })
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || `Akış bağlantısı kurulamadı: ${response.status}`);
+  }
+  if (!response.body) throw new Error("Tarayıcı yanıt akışını desteklemiyor.");
+
+  const output = waitNode?.lastElementChild;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = "";
+
+  const consume = eventBlock => {
+    const data = eventBlock.split(/\\r?\\n/)
+      .filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).trim())
+      .join("\\n");
+    if (!data || data === "[DONE]") return;
+    try {
+      const chunk = JSON.parse(data);
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (typeof delta === "string" && delta) {
+        answer += delta;
+        if (output) output.textContent = answer;
+        const messages = $("#messages");
+        if (messages) messages.scrollTop = messages.scrollHeight;
+      }
+    } catch {
+      // Ignore malformed keep-alive or partial provider frames.
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\\r?\\n\\r?\\n/);
+      buffer = blocks.pop() || "";
+      blocks.forEach(consume);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) consume(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+  if (!answer.trim()) throw new Error("ATLAS boş yanıt döndürdü. Normal sohbet modunu tekrar deneyebilirsin.");
+  return answer;
+}
+
 async function sendMessage() {
   if (busy) return;
 
@@ -120,12 +181,20 @@ async function sendMessage() {
   if (file) form.append("file", file);
 
   try {
-    const data = await api("/api/chat", {
-      method: "POST",
-      body: form
-    });
-
-    wait?.remove();
+    const canStream = !file &&
+      !$("#useWeb")?.checked &&
+      $("#mode")?.value !== "team";
+    let data;
+    if (canStream) {
+      const answer = await streamChat(message, wait);
+      data = { answer };
+    } else {
+      data = await api("/api/chat", {
+        method: "POST",
+        body: form
+      });
+      wait?.remove();
+    }
 
     if (data.plan) add("01 · PLANNER / ARCHITECT", data.plan);
     if (data.build) add("02 · BUILDER", data.build);
