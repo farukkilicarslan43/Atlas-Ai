@@ -445,3 +445,16 @@ test("ATLAS 6.1 durable task queue is integrated with ownership, retries and run
   assert.match(pkg, /"version": "6.1.0"/);
   assert.match(pkg, /node --check task-worker.js/);
 });
+
+
+test("ATLAS 7.0 premium design system is loaded globally and remains responsive", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "atlas-7.css"), "utf8");
+  assert.match(html, /atlas-7\.css\?v=7\.0\.0/);
+  assert.match(css, /aside#atlasSidebar/);
+  assert.match(css, /\.atlasHero/);
+  assert.match(css, /\.composer/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /:focus-visible/);
+});
