@@ -66,3 +66,10 @@ Bu belge, arayüzde görünen bir özelliğin gerçekten hangi seviyede çalış
 | Module | Status | Notes |
 |---|---|---|
 | Durable scheduled automation | Working with configured AI provider | PostgreSQL-backed interval scheduler, 15 minutes to 7 days, persistent next-run timestamps, run history, multi-replica-safe row claims with SKIP LOCKED. Jobs run only while at least one app replica is online. |
+
+
+## ATLAS 6.1 additions
+
+| Module | Status | Notes |
+|---|---|---|
+| Durable project task queue | Working with configured AI provider | Explicit queue endpoint, PostgreSQL row-lock claiming, user/project ownership checks, up to 10 attempts, exponential retry delay, cancellation-aware completion and per-attempt run history. Tasks are not silently auto-queued; users explicitly enqueue them. |
