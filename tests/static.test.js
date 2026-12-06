@@ -5,7 +5,12 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 test("server and browser scripts parse", () => {
   const { spawnSync } = require("node:child_process");
-  for (const file of ["server.js", "app.js", "sdk/javascript/atlas.js"]) {
+  for (const file of [
+    "server.js",
+    "app.js",
+    "atlas-ui.js",
+    "sdk/javascript/atlas.js",
+  ]) {
     const result = spawnSync(process.execPath, [
       "--check",
       path.join(root, file),
@@ -39,4 +44,36 @@ test("API routes are present in server source", () => {
   ]) {
     assert.ok(server.includes(route), `Missing ${route}`);
   }
+});
+
+test("all browser assets are served", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  for (const asset of ["/app.js", "/style.css", "/atlas-ui.js"])
+    assert.ok(
+      server.includes(`app.get(\"${asset}\"`),
+      `Missing asset route ${asset}`
+    );
+});
+test("provider-cost endpoints require a user session", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  for (const route of [
+    "/api/chat",
+    "/api/search",
+    "/api/research",
+    "/api/agents/run",
+  ]) {
+    const line = server
+      .split("\n")
+      .find((x) => x.includes(`app.post(\"${route}\"`));
+    assert.ok(
+      line && line.includes("requireLogin"),
+      `${route} must require login`
+    );
+  }
+});
+test("Google OAuth endpoints and configuration are present", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /GOOGLE_CLIENT_ID/);
+  assert.match(server, /\/api\/auth\/google\/callback/);
+  assert.match(server, /timingSafeEqual/);
 });
