@@ -1992,7 +1992,7 @@ app.patch("/api/automations/:id", requireLogin, async(req,res)=>{
       instructions=COALESCE($3,instructions),enabled=COALESCE($4,enabled),trigger_type=COALESCE($5,trigger_type),
       schedule_interval_minutes=CASE WHEN $5='manual' THEN NULL ELSE COALESCE($6,schedule_interval_minutes) END,
       next_run_at=CASE WHEN COALESCE($5,trigger_type)='manual' OR COALESCE($4,enabled)=FALSE THEN NULL
-        WHEN $5='interval' OR ($6 IS NOT NULL AND COALESCE(trigger_type,'manual')='interval')
+        WHEN COALESCE($5,trigger_type)='interval' AND ($5='interval' OR $6 IS NOT NULL OR (COALESCE($4,enabled)=TRUE AND enabled=FALSE) OR next_run_at IS NULL)
           THEN NOW()+(COALESCE($6,schedule_interval_minutes)*INTERVAL '1 minute') ELSE next_run_at END,
       updated_at=NOW() WHERE id=$7 AND user_id=$8 RETURNING *`,[
       req.body.name===undefined?null:cleanText(req.body.name,100),
