@@ -373,6 +373,15 @@ test("model profiles can fail over when their preferred provider is unavailable"
   assert.doesNotMatch(profileRoute, /configuredKeys\[routeOptions\.provider\]/);
 });
 
+test("chat API never exposes upstream provider errors to end users", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const start = server.indexOf('app.post("/api/chat",');
+  const end = server.indexOf("// CONVERSATIONS: persistent chat history", start);
+  const route = server.slice(start, end);
+  assert.match(route, /console\.error\("\[ATLAS chat\] Request failed:"/);
+  assert.match(route, /ATLAS şu anda yanıt üretemiyor\. Bağlantılarını ve servis durumunu kontrol edip tekrar dene\./);
+  assert.doesNotMatch(route, /error: error\.message/);
+});
 test("ATLAS 5.0 public status hides upstream provider brands", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
