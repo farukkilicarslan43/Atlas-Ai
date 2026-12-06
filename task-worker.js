@@ -14,7 +14,7 @@ function createTaskWorker({pool,providerRequest,recordUserUsage,logger=console,p
         FROM atlas_tasks t
         JOIN atlas_projects p ON p.id=t.project_id
         LEFT JOIN atlas_agents a ON a.id=t.assigned_agent
-        WHERE t.status IN ('queued','pending')
+        WHERE t.status IN ('queued')
           AND (t.next_run_at IS NULL OR t.next_run_at<=NOW())
         ORDER BY t.created_at ASC
         LIMIT $1 FOR UPDATE OF t SKIP LOCKED
@@ -24,7 +24,7 @@ function createTaskWorker({pool,providerRequest,recordUserUsage,logger=console,p
         const updated=await client.query(`
           UPDATE atlas_tasks SET status='running',attempt_count=attempt_count+1,
             started_at=NOW(),last_error=NULL,updated_at=NOW()
-          WHERE id=$1 AND status IN ('queued','pending')
+          WHERE id=$1 AND status IN ('queued')
           RETURNING attempt_count,max_attempts
         `,[row.id]);
         if(!updated.rows[0])continue;
