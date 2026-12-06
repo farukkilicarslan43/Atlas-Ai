@@ -257,8 +257,8 @@ async function getProject(id, userId) {
 // AI PROVIDERS
 // --------------------------------------------------
 
-async function providerRequest(messages, image = null) {
-  const provider = CONFIG.provider;
+async function providerRequestSingle(messages, image = null, providerOverride = null) {
+  const provider = providerOverride || CONFIG.provider;
 
   if (provider === "groq" || provider === "openai") {
     const key = provider === "groq" ? CONFIG.groqKey : CONFIG.openaiKey;
@@ -400,6 +400,88 @@ async function providerRequest(messages, image = null) {
   throw new Error("Geçersiz ATLAS_PROVIDER.");
 }
 
+
+// Ordered fallback across configured providers. This does not bypass provider quotas.
+async function providerRequest(messages, image = null) {
+  const configured = String(process.env.ATLAS_PROVIDER_FALLBACKS || CONFIG.provider)
+    .split(",").map(x => x.trim().toLowerCase())
+    .filter((x, i, a) => ["groq", "openai", "gemini", "anthropic"].includes(x) && a.indexOf(x) === i);
+  const order = [CONFIG.provider, ...configured].filter((x, i, a) => a.indexOf(x) === i);
+  const failures = [];
+  for (const name of order) {
+    try {
+      return await providerRequestSingle(messages, image, name);
+    } catch (err) {
+      failures.push(`${name}: ${String(err.message || "provider error").slice(0, 180)}`);
+    }
+  }
+  throw new Error("Yapılandırılmış AI sağlayıcılarının tümü başarısız: " + failures.join(" | "));
+}
+
+
+// True upstream SSE streaming for Groq/OpenAI. Other providers return an explicit
+// unsupported-stream error rather than pretending buffered output is streaming.
+async function streamOpenAICompatible(messages, res, requestId, providerOverride = null) {
+  const provider = providerOverride || CONFIG.provider;
+  if (!["groq","openai"].includes(provider)) {
+    throw new Error("Gerçek streaming şu anda Groq ve OpenAI sağlayıcılarında destekleniyor.");
+  }
+  const key = provider === "groq" ? CONFIG.groqKey : CONFIG.openaiKey;
+  const model = provider === "groq" ? CONFIG.groqModel : CONFIG.openaiModel;
+  const endpoint = provider === "groq"
+    ? "https://api.groq.com/openai/v1/chat/completions"
+    : "https://api.openai.com/v1/chat/completions";
+  if (!key) throw new Error(`${provider.toUpperCase()} API anahtarı ayarlanmamış.`);
+  const upstream = await fetch(endpoint,{
+    method:"POST",
+    headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},
+    body:JSON.stringify({model,messages,temperature:0.7,max_tokens:8192,stream:true}),
+    signal:AbortSignal.timeout(120000)
+  });
+  if(!upstream.ok){
+    const err=await upstream.text();
+    throw new Error(err.slice(0,600)||"Upstream streaming hatası.");
+  }
+  res.status(200);
+  res.setHeader("Content-Type","text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control","no-cache, no-transform");
+  res.setHeader("Connection","keep-alive");
+  res.setHeader("X-Accel-Buffering","no");
+  res.setHeader("X-Request-ID",requestId);
+  const reader=upstream.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer="";
+  let outputCharacters=0;
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      if(done) break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split("\n");
+      buffer=lines.pop()||"";
+      for(const line of lines){
+        const trimmed=line.trim();
+        if(!trimmed.startsWith("data:")) continue;
+        const data=trimmed.slice(5).trim();
+        if(data==="[DONE]"){res.write("data: [DONE]\n\n");continue;}
+        try{
+          const parsed=JSON.parse(data);
+          const content=parsed.choices?.[0]?.delta?.content;
+          if(content) {
+            outputCharacters += String(content).length;
+            res.write(`data: ${JSON.stringify({id:requestId,object:"chat.completion.chunk",choices:[{index:0,delta:{content},finish_reason:null}]})}\n\n`);
+          }
+          if(parsed.choices?.[0]?.finish_reason) res.write(`data: ${JSON.stringify({id:requestId,object:"chat.completion.chunk",choices:[{index:0,delta:{},finish_reason:parsed.choices[0].finish_reason}]})}\n\n`);
+        }catch{}
+      }
+    }
+    if(!res.writableEnded) res.end();
+    return Math.ceil(outputCharacters/4);
+  }finally{
+    reader.releaseLock();
+  }
+}
+
 async function runAgent(agent, task, context = "") {
   return providerRequest([
     {
@@ -423,7 +505,10 @@ async function runAgent(agent, task, context = "") {
 // AUTHENTICATION
 // --------------------------------------------------
 
-app.post("/api/auth/register", async (req, res) => {
+const authRegisterLimiter = rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:"draft-7",legacyHeaders:false});
+const authLoginLimiter = rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:"draft-7",legacyHeaders:false});
+
+app.post("/api/auth/register", authRegisterLimiter, async (req, res) => {
   try {
     const username = cleanText(req.body.username, 40);
     const email = cleanText(req.body.email, 150).toLowerCase();
@@ -475,7 +560,7 @@ app.post("/api/auth/register", async (req, res) => {
   }
 });
 
-app.post("/api/auth/login", async (req, res) => {
+app.post("/api/auth/login", authLoginLimiter, async (req, res) => {
   try {
     const identity = cleanText(req.body.identity || req.body.username, 150);
     const password = String(req.body.password || "");
@@ -552,7 +637,7 @@ app.get("/api/status", async (req, res) => {
     res.json({
       success: true,
       name: "ATLAS AI",
-      version: "2.0.0",
+      version: "2.4.0",
       status: "online",
       provider: CONFIG.provider,
       model: getModel(),
@@ -1025,7 +1110,7 @@ app.post("/api/chat", upload.single("file"), async (req, res) => {
 
     res.json({
       success: true,
-      version: "2.0.0",
+      version: "2.4.0",
       mode: agentMode ? "multi-agent" : "standard",
       answer,
       agents: agentResults,
@@ -1035,6 +1120,194 @@ app.post("/api/chat", upload.single("file"), async (req, res) => {
     console.error("CHAT ERROR:", error.message);
     res.status(500).json({ success: false, error: error.message || "ATLAS AI hatası." });
   }
+});
+
+
+// --------------------------------------------------
+// CONVERSATIONS: persistent chat history
+// --------------------------------------------------
+app.get("/api/conversations", requireLogin, async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT c.*, COUNT(m.id)::int AS message_count
+       FROM atlas_conversations c LEFT JOIN atlas_messages m ON m.conversation_id=c.id
+       WHERE c.user_id=$1 GROUP BY c.id ORDER BY c.updated_at DESC LIMIT 100`,
+      [req.session.user.id]);
+    res.json({ success:true, conversations:result.rows });
+  } catch (e) { res.status(500).json({success:false,error:"Sohbet geçmişi alınamadı."}); }
+});
+app.post("/api/conversations", requireLogin, async (req,res) => {
+  try {
+    const title=cleanText(req.body.title || "Yeni sohbet",120);
+    const projectId=req.body.projectId || null;
+    if (projectId && !(await getProject(projectId,req.session.user.id)))
+      return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const q=await query(`INSERT INTO atlas_conversations(user_id,project_id,title)
+      VALUES($1,$2,$3) RETURNING *`,[req.session.user.id,projectId,title]);
+    res.status(201).json({success:true,conversation:q.rows[0]});
+  } catch(e){res.status(500).json({success:false,error:"Sohbet oluşturulamadı."});}
+});
+app.get("/api/conversations/:id", requireLogin, async(req,res)=>{
+  try{
+    const c=await query("SELECT * FROM atlas_conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);
+    if(!c.rows[0]) return res.status(404).json({success:false,error:"Sohbet bulunamadı."});
+    const m=await query("SELECT id,role,content,metadata,created_at FROM atlas_messages WHERE conversation_id=$1 ORDER BY created_at ASC",[req.params.id]);
+    res.json({success:true,conversation:c.rows[0],messages:m.rows});
+  }catch(e){res.status(500).json({success:false,error:"Sohbet açılamadı."});}
+});
+app.patch("/api/conversations/:id", requireLogin, async(req,res)=>{
+  try{
+    const q=await query(`UPDATE atlas_conversations SET title=$1,updated_at=NOW()
+      WHERE id=$2 AND user_id=$3 RETURNING *`,
+      [cleanText(req.body.title,120)||"Yeni sohbet",req.params.id,req.session.user.id]);
+    if(!q.rows[0]) return res.status(404).json({success:false,error:"Sohbet bulunamadı."});
+    res.json({success:true,conversation:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Sohbet güncellenemedi."});}
+});
+app.delete("/api/conversations/:id", requireLogin, async(req,res)=>{
+  try{
+    const q=await query("DELETE FROM atlas_conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);
+    if(!q.rowCount) return res.status(404).json({success:false,error:"Sohbet bulunamadı."});
+    res.json({success:true});
+  }catch(e){res.status(500).json({success:false,error:"Sohbet silinemedi."});}
+});
+
+// --------------------------------------------------
+// TEAM MANAGEMENT
+// --------------------------------------------------
+app.get("/api/teams", requireLogin, async(req,res)=>{
+  try{
+    const q=await query(`SELECT t.*, COALESCE(json_agg(json_build_object('id',a.id,'name',a.name))
+      FILTER(WHERE a.id IS NOT NULL),'[]') AS agents
+      FROM atlas_teams t LEFT JOIN atlas_team_members tm ON tm.team_id=t.id
+      LEFT JOIN atlas_agents a ON a.id=tm.agent_id
+      WHERE t.created_by=$1 GROUP BY t.id ORDER BY t.created_at DESC`,[req.session.user.id]);
+    res.json({success:true,teams:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"Ajan ekipleri alınamadı."});}
+});
+app.post("/api/teams", requireLogin, async(req,res)=>{
+  try{
+    const name=cleanText(req.body.name,100);
+    const ids=Array.isArray(req.body.agentIds)?req.body.agentIds.slice(0,12):[];
+    if(!name || !ids.length) return res.status(400).json({success:false,error:"Ekip adı ve en az bir ajan gerekli."});
+    const agents=await query("SELECT id FROM atlas_agents WHERE id=ANY($1::text[])",[ids]);
+    if(agents.rowCount!==ids.length) return res.status(400).json({success:false,error:"Geçersiz ajan seçimi."});
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const team=await client.query("INSERT INTO atlas_teams(name,description,created_by) VALUES($1,$2,$3) RETURNING *",
+        [name,cleanText(req.body.description,500),req.session.user.id]);
+      for(let i=0;i<ids.length;i++) await client.query(
+        "INSERT INTO atlas_team_members(team_id,agent_id,position) VALUES($1,$2,$3)",[team.rows[0].id,ids[i],i]);
+      await client.query("COMMIT");
+      res.status(201).json({success:true,team:team.rows[0]});
+    }catch(err){await client.query("ROLLBACK");throw err;}finally{client.release();}
+  }catch(e){res.status(500).json({success:false,error:"Ekip oluşturulamadı."});}
+});
+app.delete("/api/teams/:id", requireLogin, async(req,res)=>{
+  try{
+    const q=await query("DELETE FROM atlas_teams WHERE id=$1 AND created_by=$2",[req.params.id,req.session.user.id]);
+    if(!q.rowCount) return res.status(404).json({success:false,error:"Ekip bulunamadı."});
+    res.json({success:true});
+  }catch(e){res.status(500).json({success:false,error:"Ekip silinemedi."});}
+});
+
+// --------------------------------------------------
+// PROJECT FILES: text/PDF upload and ownership checks
+// --------------------------------------------------
+app.get("/api/projects/:id/files", requireLogin, async(req,res)=>{
+  try{
+    if(!(await getProject(req.params.id,req.session.user.id))) return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const q=await query("SELECT id,filename,mime_type,size_bytes,created_at FROM atlas_project_files WHERE project_id=$1 ORDER BY created_at DESC",[req.params.id]);
+    res.json({success:true,files:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"Dosyalar alınamadı."});}
+});
+app.post("/api/projects/:id/files", requireLogin, upload.single("file"), async(req,res)=>{
+  try{
+    if(!(await getProject(req.params.id,req.session.user.id))) return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    if(!req.file) return res.status(400).json({success:false,error:"Dosya seçilmedi."});
+    const allowed=/\.(txt|md|pdf|json|csv|js|ts|html|css|sql)$/i.test(req.file.originalname);
+    if(!allowed) return res.status(415).json({success:false,error:"Bu dosya türü desteklenmiyor."});
+    const extracted=await extractFileText(req.file);
+    if(!extracted) return res.status(415).json({success:false,error:"Dosyadan metin çıkarılamadı."});
+    const q=await query(`INSERT INTO atlas_project_files(project_id,filename,storage_path,mime_type,size_bytes)
+      VALUES($1,$2,$3,$4,$5) RETURNING id,filename,mime_type,size_bytes,created_at`,
+      [req.params.id,cleanText(req.file.originalname,180),"db:"+Buffer.from(extracted).toString("base64"),req.file.mimetype,req.file.size]);
+    res.status(201).json({success:true,file:q.rows[0],text:extracted.slice(0,12000)});
+  }catch(e){res.status(500).json({success:false,error:"Dosya yüklenemedi."});}
+});
+app.get("/api/projects/:id/files/:fileId", requireLogin, async(req,res)=>{
+  try{
+    if(!(await getProject(req.params.id,req.session.user.id))) return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const q=await query("SELECT filename,storage_path FROM atlas_project_files WHERE id=$1 AND project_id=$2",[req.params.fileId,req.params.id]);
+    if(!q.rows[0]) return res.status(404).json({success:false,error:"Dosya bulunamadı."});
+    const text=Buffer.from(q.rows[0].storage_path.slice(3),"base64").toString("utf8");
+    res.json({success:true,filename:q.rows[0].filename,text});
+  }catch(e){res.status(500).json({success:false,error:"Dosya okunamadı."});}
+});
+app.delete("/api/projects/:id/files/:fileId", requireLogin, async(req,res)=>{
+  try{
+    if(!(await getProject(req.params.id,req.session.user.id))) return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const q=await query("DELETE FROM atlas_project_files WHERE id=$1 AND project_id=$2",[req.params.fileId,req.params.id]);
+    if(!q.rowCount) return res.status(404).json({success:false,error:"Dosya bulunamadı."});
+    res.json({success:true});
+  }catch(e){res.status(500).json({success:false,error:"Dosya silinemedi."});}
+});
+
+
+// Static JavaScript parsing only: submitted code is never executed.
+app.post("/api/check-js", requireLogin, (req,res)=>{
+  try{
+    const vm=require("vm");
+    const source=String(req.body.code || "").slice(0,100000);
+    if(!source.trim()) return res.status(400).json({success:false,error:"Kod alanı boş."});
+    try { new vm.Script(source,{filename:"atlas-user-code.js"}); res.json({success:true,valid:true,message:"JavaScript sözdizimi geçerli."}); }
+    catch(err){ res.json({success:true,valid:false,error:String(err.message).slice(0,500)}); }
+  }catch(e){res.status(500).json({success:false,error:"Kod kontrolü yapılamadı."});}
+});
+
+app.get("/api/admin/overview", requireLogin, async(req,res)=>{
+  if(req.session.user.role!=="admin") return res.status(403).json({success:false,error:"Yönetici yetkisi gerekli."});
+  try{
+    const [users,projects,keys,usage]=await Promise.all([
+      query("SELECT COUNT(*)::int AS count FROM atlas_users"),
+      query("SELECT COUNT(*)::int AS count FROM atlas_projects"),
+      query("SELECT COUNT(*)::int AS count FROM atlas_api_keys WHERE revoked_at IS NULL"),
+      query("SELECT COALESCE(SUM(request_count),0)::int AS requests FROM atlas_usage")
+    ]);
+    res.json({success:true,users:users.rows[0].count,projects:projects.rows[0].count,activeKeys:keys.rows[0].count,requests:usage.rows[0].requests});
+  }catch(e){res.status(500).json({success:false,error:"Yönetici verileri alınamadı."});}
+});
+
+// --------------------------------------------------
+// WEBHOOK REGISTRY (secure storage; delivery worker is separate)
+// --------------------------------------------------
+app.get("/api/webhooks", requireLogin, async(req,res)=>{
+  try{
+    const q=await query("SELECT id,url,events,active,created_at FROM atlas_webhooks WHERE user_id=$1 ORDER BY created_at DESC",[req.session.user.id]);
+    res.json({success:true,webhooks:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"Webhook listesi alınamadı."});}
+});
+app.post("/api/webhooks", requireLogin, async(req,res)=>{
+  try{
+    const url=cleanText(req.body.url,1000);
+    let parsed; try{parsed=new URL(url);}catch{return res.status(400).json({success:false,error:"Geçerli URL gerekli."});}
+    if(parsed.protocol!=="https:") return res.status(400).json({success:false,error:"Webhook adresi HTTPS olmalı."});
+    const events=Array.isArray(req.body.events)?req.body.events.filter(x=>["response.completed","agent.completed","project.updated"].includes(x)).slice(0,10):[];
+    if(!events.length) return res.status(400).json({success:false,error:"En az bir desteklenen olay seçin."});
+    const secret="whsec_"+crypto.randomBytes(24).toString("hex");
+    const hash=crypto.createHash("sha256").update(secret).digest("hex");
+    const q=await query("INSERT INTO atlas_webhooks(user_id,url,events,secret_hash) VALUES($1,$2,$3,$4) RETURNING id,url,events,active,created_at",
+      [req.session.user.id,url,JSON.stringify(events),hash]);
+    res.status(201).json({success:true,webhook:q.rows[0],secret,warning:"İmza sırrı yalnızca şimdi gösterilir. Teslimat işçisi bu sürümde etkin değildir."});
+  }catch(e){res.status(500).json({success:false,error:"Webhook oluşturulamadı."});}
+});
+app.delete("/api/webhooks/:id", requireLogin, async(req,res)=>{
+  try{
+    const q=await query("DELETE FROM atlas_webhooks WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);
+    if(!q.rowCount) return res.status(404).json({success:false,error:"Webhook bulunamadı."});
+    res.json({success:true});
+  }catch(e){res.status(500).json({success:false,error:"Webhook silinemedi."});}
 });
 
 // --------------------------------------------------
@@ -1108,6 +1381,29 @@ app.delete("/api/keys/:id", requireLogin, async (req, res) => {
   }
 });
 
+app.get("/api/usage", requireLogin, async (req, res) => {
+  try {
+    const totals = await query(
+      `SELECT COALESCE(SUM(request_count), 0)::int AS requests,
+              COALESCE(SUM(input_tokens), 0)::int AS input_tokens,
+              COALESCE(SUM(output_tokens), 0)::int AS output_tokens
+       FROM atlas_usage WHERE user_id = $1`,
+      [req.session.user.id]
+    );
+    const recent = await query(
+      `SELECT provider, model, SUM(request_count)::int AS requests,
+              MAX(created_at) AS last_request
+       FROM atlas_usage WHERE user_id = $1
+       GROUP BY provider, model ORDER BY last_request DESC LIMIT 10`,
+      [req.session.user.id]
+    );
+    res.json({ success: true, totals: totals.rows[0], providers: recent.rows });
+  } catch (error) {
+    console.error("USAGE:", error.message);
+    res.status(500).json({ success: false, error: "Kullanım verileri alınamadı." });
+  }
+});
+
 // --------------------------------------------------
 // PUBLIC API AUTH
 // --------------------------------------------------
@@ -1136,6 +1432,10 @@ async function requireAtlasKey(req, res, next) {
     }
 
     req.atlasKey = result.rows[0];
+    const scopes = Array.isArray(req.atlasKey.scopes) ? req.atlasKey.scopes : [];
+    if (!scopes.includes("chat:write")) {
+      return res.status(403).json({ error: { message: "Bu API anahtarında chat:write yetkisi yok." } });
+    }
 
     await query(
       "UPDATE atlas_api_keys SET last_used_at = NOW() WHERE id = $1",
@@ -1148,43 +1448,186 @@ async function requireAtlasKey(req, res, next) {
   }
 }
 
-app.post("/v1/chat/completions", requireAtlasKey, async (req, res) => {
+const atlasKeyLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: req => Math.min(300, Math.max(1, Number(req.atlasKey?.rpm_limit || process.env.ATLAS_KEY_RPM || 30))),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: req => req.atlasKey.id,
+  message: { error: { message: "ATLAS API istek limiti aşıldı. Bir dakika sonra tekrar deneyin." } }
+});
+
+
+app.post("/v1/chat/completions", requireAtlasKey, atlasKeyLimiter, async (req, res) => {
+  const requestId = "req_" + crypto.randomUUID();
   try {
     const messages = Array.isArray(req.body.messages) ? req.body.messages : [];
-
     if (!messages.length || messages.length > 100) {
-      return res.status(400).json({ error: { message: "Geçerli messages dizisi gerekli." } });
+      return res.status(400).json({error:{message:"Geçerli messages dizisi gerekli."},request_id:requestId});
     }
-
     const normalized = messages.map(m => ({
-      role: ["system", "user", "assistant"].includes(m.role) ? m.role : "user",
-      content: cleanText(m.content, 30000)
+      role:["system","user","assistant"].includes(m.role)?m.role:"user",
+      content:cleanText(m.content,30000)
     }));
-
-    const answer = await providerRequest(normalized);
-
-    await query(
-      `INSERT INTO atlas_usage
-       (user_id, api_key_id, provider, model, request_count)
-       VALUES ($1, $2, $3, $4, 1)`,
-      [req.atlasKey.user_id, req.atlasKey.id, CONFIG.provider, getModel()]
-    );
-
-    res.json({
-      id: "atlas-" + crypto.randomUUID(),
-      object: "chat.completion",
-      created: Math.floor(Date.now() / 1000),
-      model: getModel(),
-      choices: [{
-        index: 0,
-        message: { role: "assistant", content: answer },
-        finish_reason: "stop"
-      }]
-    });
-  } catch (error) {
-    console.error("PUBLIC API:", error.message);
-    res.status(500).json({ error: { message: error.message || "ATLAS API error." } });
+    const estimateInput = Math.ceil(normalized.reduce((n,m)=>n+m.content.length,0)/4);
+    const usageCheck=await query(
+      `SELECT COALESCE(SUM(input_tokens+output_tokens),0)::bigint AS used
+       FROM atlas_usage WHERE api_key_id=$1 AND created_at >= date_trunc('day',NOW())`,
+      [req.atlasKey.id]);
+    const dailyLimit=Number(req.atlasKey.daily_token_limit||100000);
+    if(Number(usageCheck.rows[0].used)+estimateInput>dailyLimit){
+      return res.status(429).json({error:{message:"Günlük tahmini token kotası aşıldı."},request_id:requestId});
+    }
+    const idem=cleanText(req.headers["idempotency-key"],120);
+    if(idem){
+      const prior=await query("SELECT response FROM atlas_idempotency WHERE user_id=$1 AND idempotency_key=$2 AND created_at>NOW()-INTERVAL '24 hours'",
+        [req.atlasKey.user_id,idem]);
+      if(prior.rows[0]) return res.json({...prior.rows[0].response,idempotent_replay:true});
+    }
+    if(req.body.stream===true){
+      try{
+        const streamProviders=[CONFIG.provider,...String(process.env.ATLAS_PROVIDER_FALLBACKS||"").split(",").map(x=>x.trim().toLowerCase())]
+          .filter((x,i,a)=>["groq","openai"].includes(x)&&a.indexOf(x)===i);
+        let estimateOutput;
+        const streamFailures=[];
+        for(const providerName of streamProviders){
+          try{
+            estimateOutput=await streamOpenAICompatible(normalized,res,requestId,providerName);
+            break;
+          }catch(streamError){
+            streamFailures.push(`${providerName}: ${String(streamError.message||"stream error").slice(0,160)}`);
+            if(res.headersSent) throw streamError;
+          }
+        }
+        if(estimateOutput===undefined) throw new Error(streamFailures.join(" | ")||"Streaming sağlayıcısı yok.");
+        await query(`INSERT INTO atlas_usage(user_id,api_key_id,provider,model,input_tokens,output_tokens,request_count)
+          VALUES($1,$2,$3,$4,$5,$6,1)`,
+          [req.atlasKey.user_id,req.atlasKey.id,CONFIG.provider,getModel(),estimateInput,estimateOutput]);
+      }catch(err){
+        if(!res.headersSent) res.status(502).json({error:{message:err.message},request_id:requestId});
+        else if(!res.writableEnded){res.write(`data: ${JSON.stringify({error:{message:err.message},request_id:requestId})}\n\n`);res.end();}
+      }
+      return;
+    }
+    const answer=await providerRequest(normalized);
+    const estimateOutput=Math.ceil(String(answer).length/4);
+    if(Number(usageCheck.rows[0].used)+estimateInput+estimateOutput>dailyLimit){
+      return res.status(429).json({error:{message:"Yanıt sonrası günlük tahmini token kotası aşılacaktı."},request_id:requestId});
+    }
+    const responseBody={
+      id:"atlas-"+crypto.randomUUID(),object:"chat.completion",created:Math.floor(Date.now()/1000),
+      model:getModel(),request_id:requestId,
+      choices:[{index:0,message:{role:"assistant",content:answer},finish_reason:"stop"}],
+      usage:{prompt_tokens:estimateInput,completion_tokens:estimateOutput,total_tokens:estimateInput+estimateOutput,estimated:true}
+    };
+    await query(`INSERT INTO atlas_usage(user_id,api_key_id,provider,model,input_tokens,output_tokens,request_count)
+      VALUES($1,$2,$3,$4,$5,$6,1)`,
+      [req.atlasKey.user_id,req.atlasKey.id,CONFIG.provider,getModel(),estimateInput,estimateOutput]);
+    if(idem){
+      await query(`INSERT INTO atlas_idempotency(user_id,idempotency_key,response) VALUES($1,$2,$3)
+        ON CONFLICT(user_id,idempotency_key) DO NOTHING`,
+        [req.atlasKey.user_id,idem,JSON.stringify(responseBody)]);
+    }
+    res.json(responseBody);
+  }catch(error){
+    console.error("PUBLIC API:",error.message);
+    res.status(502).json({error:{message:error.message||"ATLAS API error."},request_id:requestId});
   }
+});
+
+app.get("/v1/models",requireAtlasKey,atlasKeyLimiter,(req,res)=>{
+  res.json({object:"list",data:[{id:"atlas-default",object:"model",owned_by:"atlas"},{id:getModel(),object:"model",owned_by:CONFIG.provider}]});
+});
+
+app.post("/v1/embeddings",requireAtlasKey,atlasKeyLimiter,async(req,res)=>{
+  try{
+    if(!CONFIG.openaiKey) return res.status(503).json({error:{message:"Embeddings için OPENAI_API_KEY yapılandırılmalı."}});
+    const input=req.body.input;
+    if(!(typeof input==="string" || (Array.isArray(input)&&input.every(x=>typeof x==="string"))))
+      return res.status(400).json({error:{message:"input bir metin veya metin dizisi olmalı."}});
+    const response=await fetch("https://api.openai.com/v1/embeddings",{
+      method:"POST",headers:{Authorization:`Bearer ${CONFIG.openaiKey}`,"Content-Type":"application/json"},
+      body:JSON.stringify({model:cleanText(req.body.model,100)||"text-embedding-3-small",input}),
+      signal:AbortSignal.timeout(60000)
+    });
+    const data=await response.json();
+    if(!response.ok) return res.status(response.status).json({error:data.error||{message:"Embedding sağlayıcı hatası."}});
+    res.json(data);
+  }catch(e){res.status(502).json({error:{message:e.message}});}
+});
+
+app.get("/api/openapi.json",(req,res)=>{
+  res.json({
+    openapi:"3.1.0",info:{title:"ATLAS API",version:"2.4.0",description:"ATLAS AI API Gateway"},
+    servers:[{url:`${req.protocol}://${req.get("host")}`}],
+    components:{securitySchemes:{BearerAuth:{type:"http",scheme:"bearer"}}},
+    security:[{BearerAuth:[]}],
+    paths:{
+      "/v1/models":{get:{summary:"List available models",responses:{"200":{description:"Model list"}}}},
+      "/v1/chat/completions":{post:{summary:"Create chat completion",responses:{"200":{description:"Chat completion or SSE stream"}}}},
+      "/v1/embeddings":{post:{summary:"Create embeddings (OpenAI provider required)",responses:{"200":{description:"Embeddings"}}}}
+    }
+  });
+});
+
+// Workflow/task API
+app.get("/api/workflows",requireLogin,async(req,res)=>{
+  try{
+    const q=await query(`SELECT id,title AS name,description,status,assigned_agent,created_at,updated_at
+      FROM atlas_tasks WHERE project_id IN (SELECT id FROM atlas_projects WHERE user_id=$1)
+      ORDER BY created_at DESC LIMIT 100`,[req.session.user.id]);
+    res.json({success:true,workflows:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"İş akışları alınamadı."});}
+});
+app.post("/api/workflows",requireLogin,async(req,res)=>{
+  try{
+    const projectId=req.body.projectId;
+    if(!(await getProject(projectId,req.session.user.id))) return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const title=cleanText(req.body.name,120);
+    if(!title) return res.status(400).json({success:false,error:"İş akışı adı gerekli."});
+    const q=await query(`INSERT INTO atlas_tasks(project_id,title,description,status,assigned_agent)
+      VALUES($1,$2,$3,'pending',$4) RETURNING *`,
+      [projectId,title,cleanText(req.body.description,4000),req.body.agentId||null]);
+    res.status(201).json({success:true,workflow:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"İş akışı oluşturulamadı."});}
+});
+app.patch("/api/workflows/:id",requireLogin,async(req,res)=>{
+  try{
+    const q=await query(`UPDATE atlas_tasks t SET status=$1,updated_at=NOW()
+      WHERE t.id=$2 AND t.project_id IN (SELECT id FROM atlas_projects WHERE user_id=$3)
+      RETURNING t.*`,[["pending","running","completed","failed","cancelled"].includes(req.body.status)?req.body.status:"pending",req.params.id,req.session.user.id]);
+    if(!q.rows[0]) return res.status(404).json({success:false,error:"İş akışı bulunamadı."});
+    res.json({success:true,workflow:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"İş akışı güncellenemedi."});}
+});
+app.delete("/api/workflows/:id",requireLogin,async(req,res)=>{
+  try{
+    const q=await query(`DELETE FROM atlas_tasks t USING atlas_projects p
+      WHERE t.id=$1 AND t.project_id=p.id AND p.user_id=$2`,[req.params.id,req.session.user.id]);
+    if(!q.rowCount) return res.status(404).json({success:false,error:"İş akışı bulunamadı."});
+    res.json({success:true});
+  }catch(e){res.status(500).json({success:false,error:"İş akışı silinemedi."});}
+});
+
+// Persist research results with source metadata.
+app.post("/api/research/reports",requireLogin,async(req,res)=>{
+  try{
+    const title=cleanText(req.body.title,180),content=cleanText(req.body.content,30000);
+    if(!title||!content) return res.status(400).json({success:false,error:"Başlık ve rapor içeriği gerekli."});
+    const projectId=req.body.projectId||null;
+    if(projectId && !(await getProject(projectId,req.session.user.id))) return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const sources=Array.isArray(req.body.sources)?req.body.sources.slice(0,30):[];
+    const q=await query(`INSERT INTO atlas_research_reports(user_id,project_id,title,content,sources)
+      VALUES($1,$2,$3,$4,$5) RETURNING *`,
+      [req.session.user.id,projectId,title,content,JSON.stringify(sources)]);
+    res.status(201).json({success:true,report:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Araştırma raporu kaydedilemedi."});}
+});
+app.get("/api/research/reports",requireLogin,async(req,res)=>{
+  try{
+    const q=await query("SELECT id,project_id,title,created_at,sources FROM atlas_research_reports WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",[req.session.user.id]);
+    res.json({success:true,reports:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"Raporlar alınamadı."});}
 });
 
 // --------------------------------------------------

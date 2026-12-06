@@ -6,17 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080b18">
   <meta name="description" content="ATLAS AI Advanced Multi-Agent Command Center">
-  <title>ATLAS AI CORE 1.0</title>
+  <title>ATLAS AI · Unified Intelligence Platform</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
 <header>
+  <button id="openMenu" class="mobileOnly menuToggle" type="button" aria-label="Menüyü aç">☰</button>
   <div class="brand">
     <div class="logo">A</div>
     <div>
       <b>ATLAS</b>
-      <small>ADVANCED INTELLIGENCE · CORE 1.0</small>
+      <small>ADVANCED INTELLIGENCE PLATFORM</small>
     </div>
   </div>
   <div class="right">
@@ -26,33 +27,50 @@
 </header>
 
 <div class="layout">
-  <aside>
-    <div class="label">WORKSPACE</div>
-    <button class="nav active" data-tab="chat">◈　AI Komuta Merkezi</button>
-    <button class="nav" data-tab="studio">✧　ATLAS AI Studio</button>
-    <button class="nav" data-tab="projects">▣　Proje Laboratuvarı</button>
-    <button class="nav" data-tab="search">⌕　Web Araştırması</button>
-    <button class="nav" data-tab="codelab">⌘　Kod Denetimi</button>
-
-    <div class="label gap">ATLAS AI TEAM</div>
-    <div id="sidebarAgents">
-      <div class="agent"><i>01</i><div><b>Coordinator</b><small>Merkezi koordinasyon</small></div></div>
-      <div class="agent"><i>02</i><div><b>Planner</b><small>Planlama ve strateji</small></div></div>
-      <div class="agent"><i>03</i><div><b>Architect</b><small>Sistem mimarisi</small></div></div>
-      <div class="agent"><i>04</i><div><b>Researcher</b><small>Araştırma ve bilgi</small></div></div>
-      <div class="agent"><i>05</i><div><b>Builder</b><small>Üretim ve geliştirme</small></div></div>
-      <div class="agent"><i>06</i><div><b>Analyst</b><small>Analiz ve değerlendirme</small></div></div>
-      <div class="agent"><i>07</i><div><b>Auditor</b><small>Kalite ve güvenlik</small></div></div>
-    </div>
-
-    <div class="sidebarFoot">
-      SYSTEM STATUS
-      <small>ATLAS CORE 1.0 · Multi-Agent Platform</small>
-    </div>
+  <aside id="atlasSidebar">
+    <div class="sideTop"><div class="label">WORKSPACE</div><button id="closeMenu" class="mobileOnly" type="button" aria-label="Menüyü kapat">✕</button></div>
+    <button class="nav active" data-tab="dashboard">⌂　Genel Bakış</button>
+    <button class="nav" data-tab="chat">◈　AI Komuta Merkezi</button>
+    <button class="nav" data-tab="conversations">▤　Sohbet Geçmişi</button>
+    <div class="label gap">BUILD & AUTOMATE</div>
+    <button class="nav" data-tab="studio">✧　AI Studio / Ajanlar</button>
+    <button class="nav" data-tab="teams">◉　Ajan Ekipleri</button>
+    <button class="nav" data-tab="workflows">⌘　İş Akışları</button>
+    <button class="nav" data-tab="projects">▣　Projeler</button>
+    <button class="nav" data-tab="memory">◌　Proje Hafızası</button>
+    <div class="label gap">INTELLIGENCE</div>
+    <button class="nav" data-tab="search">⌕　Araştırma Merkezi</button>
+    <button class="nav" data-tab="reports">▧　Araştırma Raporları</button>
+    <div class="label gap">DEVELOPER</div>
+    <button class="nav" data-tab="apicenter">⌁　API Merkezi</button>
+    <button class="nav" data-tab="developer">⌘　Developer Lab</button>
+    <button class="nav" data-tab="codelab">⌗　Kod Denetimi</button>
+    <div class="label gap">SYSTEM</div>
+    <button class="nav" data-tab="admin">⚙　Yönetim Paneli</button>
+    <button class="nav" data-tab="settings">☷　Sistem Durumu & Ayarlar</button>
+    <div class="sidebarFoot">ATLAS AI PLATFORM<small>Unified workspace · v2.4</small></div>
   </aside>
 
   <main>
-    <section id="chat" class="view active">
+    <section id="dashboard" class="view active">
+      <div class="dashboardWelcome"><div><div class="eyebrow">ATLAS INTELLIGENCE PLATFORM</div><h1>Kontrol merkezi<span>.</span></h1><p>Tüm çalışma alanın, ajanların ve geliştirici araçların tek yerde.</p></div><div class="liveStatus"><i></i><span id="dashStatus">Sistem kontrol ediliyor</span></div></div>
+      <div class="metricGrid">
+        <div class="metricCard"><small>AKTİF SAĞLAYICI</small><b id="dashProvider">—</b><span id="dashModel">Model bilgisi alınıyor</span></div>
+        <div class="metricCard"><small>UZMAN AJANLAR</small><b id="dashAgents">—</b><span>Hazır ajan altyapısı</span></div>
+        <div class="metricCard"><small>API İSTEKLERİ</small><b id="dashRequests">—</b><span>Hesap kullanım toplamı</span></div>
+        <div class="metricCard"><small>VERİTABANI</small><b id="dashDatabase">—</b><span>Bağlantı durumu</span></div>
+      </div>
+      <div class="dashboardGrid"><div class="panel"><div class="panelTitle"><h3>Hızlı erişim</h3><span>WORKSPACE</span></div><div class="quickGrid">
+        <button data-go="chat"><b>◈</b><strong>Yeni sohbet</strong><small>ATLAS ile çalışmaya başla</small></button>
+        <button data-go="studio"><b>✧</b><strong>Ajan oluştur</strong><small>Uzman AI ajanlarını yönet</small></button>
+        <button data-go="projects"><b>▣</b><strong>Proje oluştur</strong><small>Dosyalarını ve görevlerini düzenle</small></button>
+        <button data-go="apicenter"><b>⌁</b><strong>API anahtarları</strong><small>ATLAS API erişimini yönet</small></button>
+        <button data-go="search"><b>⌕</b><strong>Araştırma yap</strong><small>Web araştırma alanını aç</small></button>
+        <button data-go="developer"><b>⌘</b><strong>Developer Lab</strong><small>API dokümanı ve araçlar</small></button>
+      </div></div><div class="panel"><div class="panelTitle"><h3>Son sohbetler</h3><button class="subtleBtn" data-go="conversations">Tümünü gör ↗</button></div><div id="dashRecent" class="simpleList">Sohbetler için giriş yap.</div></div></div>
+      <div class="panel"><div class="panelTitle"><h3>Platform modülleri</h3><span>MODULES</span></div><div class="moduleChips"><span>AI Chat</span><span>Multi-Agent</span><span>Projects</span><span>Research</span><span>API Gateway</span><span>Usage Analytics</span><span>Workflows</span><span>Developer Tools</span><span>Persistent Memory</span></div></div>
+    </section>
+    <section id="chat" class="view">
       <div class="hero">
         <div class="orb">A</div>
         <div class="eyebrow">YOUR PERSONAL AI COMMAND CENTER</div>
@@ -83,7 +101,7 @@
           <button id="send" type="button">Görevi başlat ↑</button>
         </div>
       </div>
-      <div class="hint">ATLAS CORE 1.0 · Çoklu ajan sistemi · Kod denetimi kodu çalıştırmaz.</div>
+      <div class="hint">ATLAS AI PLATFORM · Çoklu ajan sistemi · Kod denetimi kodu çalıştırmaz.</div>
     </section>
 
     <!-- AI STUDIO -->
@@ -203,9 +221,26 @@
         <pre id="checkResult"></pre>
       </div>
     </section>
+    <section id="conversations" class="view"><div class="pageHead"><div><div class="eyebrow">PERSONAL WORKSPACE</div><h2>Sohbet Geçmişi</h2><p>Kayıtlı konuşmalarını görüntüle ve yönet.</p></div><button id="refreshConversations">↻ Yenile</button></div><div class="panel"><div id="conversationList" class="simpleList">Yükleniyor...</div></div></section>
+    <section id="teams" class="view"><div class="pageHead"><div><div class="eyebrow">COLLABORATION</div><h2>Ajan Ekipleri</h2><p>Uzman ajanlarını ekipler hâlinde düzenle.</p></div></div><div class="panel"><h3>Yeni ekip</h3><input id="teamName" placeholder="Ekip adı"><input id="teamDescription" placeholder="Ekip açıklaması"><div id="teamAgentChoices" class="agentChecks">Ajanlar yükleniyor...</div><button id="createTeam" class="primaryBtn">Ekibi oluştur</button><small id="teamMessage"></small></div><div class="panel"><h3>Mevcut ekipler</h3><div id="teamList" class="simpleList">Yükleniyor...</div></div></section>
+    <section id="workflows" class="view"><div class="pageHead"><div><div class="eyebrow">TASK ORCHESTRATION</div><h2>İş Akışları</h2><p>Projelerine bağlı görevleri oluştur ve durumlarını takip et.</p></div><button id="refreshWorkflows">↻ Yenile</button></div><div class="panel"><h3>Yeni görev</h3><select id="workflowProject"><option value="">Proje seç</option></select><input id="workflowName" placeholder="Görev adı"><textarea id="workflowDescription" placeholder="Görev açıklaması"></textarea><button id="createWorkflow" class="primaryBtn">Görev oluştur</button><small id="workflowMessage"></small></div><div class="panel"><h3>Görev listesi</h3><div id="workflowList" class="simpleList">Yükleniyor...</div></div></section>
+    <section id="memory" class="view"><div class="pageHead"><div><div class="eyebrow">PERSISTENT CONTEXT</div><h2>Proje Hafızası</h2><p>Her projenin kendi bağlam ve notlarını yönet.</p></div></div><div class="panel"><select id="memoryProject"><option value="">Proje seç</option></select><textarea id="memoryText" placeholder="Bu projeye ait kalıcı not veya bağlam..."></textarea><button id="loadMemory">Hafızayı getir</button><button id="saveMemory">Hafızaya ekle</button><div id="memoryOutput" class="simpleList"></div></div></section>
+    <section id="reports" class="view"><div class="pageHead"><div><div class="eyebrow">RESEARCH LIBRARY</div><h2>Araştırma Raporları</h2><p>Kaydettiğin araştırma çıktılarını burada bul.</p></div><button id="refreshReports">↻ Yenile</button></div><div class="panel"><div id="reportList" class="simpleList">Yükleniyor...</div></div></section>
+    <section id="apicenter" class="view"><div class="pageHead"><div><div class="eyebrow">ATLAS DEVELOPER PLATFORM</div><h2>API Merkezi</h2><p>ATLAS API anahtarlarını, kullanımını ve erişim belgelerini yönet.</p></div></div><div class="metricGrid"><div class="metricCard"><small>AKTİF API KEY</small><b id="apiKeyCount">—</b></div><div class="metricCard"><small>TOPLAM İSTEK</small><b id="apiRequestCount">—</b></div><div class="metricCard"><small>SAĞLAYICI</small><b id="apiProvider">—</b></div><div class="metricCard"><small>API DURUMU</small><b>Online</b></div></div><div class="panel" id="apiAuthPanel"><h3>Hesap erişimi</h3><div class="apiAuthGrid"><input id="authUsername" placeholder="Kullanıcı adı"><input id="authEmail" type="email" placeholder="E-posta (kayıt için)"><input id="authPassword" type="password" placeholder="Şifre"></div><button id="authLogin">Giriş yap</button><button id="authRegister">Kayıt ol</button><button id="authLogout" hidden>Çıkış yap</button><small id="authMessage"></small></div><div class="panel"><h3>Yeni API anahtarı oluştur</h3><div class="apiAuthGrid"><input id="apiKeyName" placeholder="Anahtar adı"><select id="apiKeyEnvironment"><option value="test">Test</option><option value="live">Live</option></select></div><button id="createApiKey" class="primaryBtn">API anahtarı oluştur</button><div id="newApiKey" class="keyReveal" hidden></div></div><div class="panel"><h3>API anahtarların</h3><div id="apiKeysList" class="simpleList">Giriş yapman gerekiyor.</div></div></section>
+    <section id="developer" class="view"><div class="pageHead"><div><div class="eyebrow">BUILD WITH ATLAS</div><h2>Developer Lab</h2><p>API dokümantasyonu, modeller ve entegrasyon kaynakları.</p></div></div><div class="panel"><h3>API uç noktaları</h3><div class="endpoint"><code>POST /v1/chat/completions</code><span>Chat completions · JSON / SSE</span></div><div class="endpoint"><code>GET /v1/models</code><span>Erişilebilir modeller</span></div><div class="endpoint"><code>POST /v1/embeddings</code><span>Metin vektörleri · OpenAI sağlayıcısı gerekir</span></div><div class="endpoint"><code>GET /api/openapi.json</code><span>OpenAPI şeması</span></div><button id="openApiDocs">OpenAPI şemasını aç ↗</button></div><div class="panel"><h3>JavaScript SDK</h3><pre class="apiCode">const atlas = new AtlasClient({
+  apiKey: process.env.ATLAS_API_KEY,
+  baseURL: "https://YOUR-ATLAS-DOMAIN"
+});
+const result = await atlas.chat.completions.create({
+  model: "default",
+  messages: [{ role: "user", content: "Merhaba ATLAS" }]
+});</pre><p>API anahtarını tarayıcı koduna veya herkese açık depoya koyma. Sunucu tarafında gizli ortam değişkeni olarak sakla.</p></div></section>
+    <section id="admin" class="view"><div class="pageHead"><div><div class="eyebrow">SYSTEM OPERATIONS</div><h2>Yönetim Paneli</h2><p>Yalnızca yönetici rolüne sahip hesaplar erişebilir.</p></div><button id="refreshAdmin">↻ Yenile</button></div><div class="panel"><div id="adminOverview" class="simpleList">Yönetici erişimi kontrol ediliyor...</div></div></section>
+    <section id="settings" class="view"><div class="pageHead"><div><div class="eyebrow">PLATFORM CONFIGURATION</div><h2>Sistem Durumu & Ayarlar</h2><p>Çalışan sağlayıcı ve servis durumunu görüntüle.</p></div><button id="refreshStatus">↻ Durumu yenile</button></div><div class="panel"><div id="systemDetails" class="simpleList">Sistem bilgileri yükleniyor...</div></div><div class="panel"><h3>Güvenlik notları</h3><p>API anahtarlarını paylaşma. Sağlayıcı anahtarlarını yalnızca Railway Variables bölümünde tut. Test anahtarlarını üretim sistemlerinde kullanma. ATLAS API anahtarları, sağlayıcı limitlerini kaldırmaz.</p></div></section>
   </main>
 </div>
 
 <script src="/app.js"></script>
+<script src="/atlas-ui.js"></script>
 </body>
 </html>

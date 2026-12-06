@@ -1,13 +1,13 @@
-
 {
   "name": "atlas-ai",
-  "version": "2.0.0",
+  "version": "2.4.0",
   "private": true,
-  "description": "ATLAS AI Advanced Multi-Agent AI Platform",
+  "description": "ATLAS AI Unified Intelligence Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js"
+    "check": "node --check server.js && node --check app.js && node --check sdk/javascript/atlas.js",
+    "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=20"

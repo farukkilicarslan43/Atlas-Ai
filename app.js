@@ -752,3 +752,88 @@ $("#runAgents")?.addEventListener("click", async () => {
     updateAgentStats();
   }
 });
+
+
+// --------------------------------------------------
+// API CENTER
+// --------------------------------------------------
+async function refreshApiCenter() {
+  try {
+    const me = await api("/api/auth/me");
+    const user = me.user || me;
+    setText("#authMessage", user.username ? `Giriş yapıldı: ${user.username}` : "Oturum açık.");
+    if ($("#authLogout")) $("#authLogout").hidden = false;
+    if ($("#apiAuthPanel")) $("#apiAuthPanel").classList.add("authenticated");
+    const [keys, usage, statusData] = await Promise.all([
+      api("/api/keys"), api("/api/usage"), api("/api/status")
+    ]);
+    const keyList = keys.keys || [];
+    setText("#apiKeyCount", keyList.filter(k => !k.revoked_at).length);
+    setText("#apiRequestCount", usage.totals?.requests ?? 0);
+    setText("#apiProvider", statusData.provider || "—");
+    const list = $("#apiKeysList");
+    list.replaceChildren();
+    if (!keyList.length) list.textContent = "Henüz API anahtarın yok.";
+    keyList.forEach(k => {
+      const row = document.createElement("div"); row.className = "keyRow";
+      const info = document.createElement("div");
+      const name = document.createElement("strong"); name.textContent = k.name;
+      const meta = document.createElement("small");
+      meta.textContent = `${k.key_prefix}… · ${k.environment.toUpperCase()} · ${k.revoked_at ? "İptal edildi" : "Aktif"}`;
+      info.append(name, meta);
+      row.append(info);
+      if (!k.revoked_at) {
+        const revoke = document.createElement("button"); revoke.textContent = "İptal et";
+        revoke.addEventListener("click", async () => {
+          if (!confirm("Bu API anahtarı iptal edilsin mi? Bu işlem geri alınamaz.")) return;
+          try { await api(`/api/keys/${encodeURIComponent(k.id)}`, {method:"DELETE"}); await refreshApiCenter(); }
+          catch(e) { setText("#authMessage", e.message); }
+        }); row.append(revoke);
+      }
+      list.append(row);
+    });
+  } catch (e) {
+    setText("#authMessage", "Giriş gerekli: " + e.message);
+    setText("#apiKeysList", "API anahtarlarını görmek için giriş yap.");
+  }
+}
+
+async function authAction(mode) {
+  const username = $("#authUsername").value.trim();
+  const email = $("#authEmail").value.trim();
+  const password = $("#authPassword").value;
+  if (!username || !password || (mode === "register" && !email)) {
+    setText("#authMessage", "Kullanıcı adı, şifre ve kayıt için e-posta gerekli."); return;
+  }
+  try {
+    const data = await api(`/api/auth/${mode}`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username,email,password})
+    });
+    setText("#authMessage", data.message || "İşlem başarılı.");
+    await refreshApiCenter();
+  } catch(e) { setText("#authMessage", e.message); }
+}
+
+$("#authLogin")?.addEventListener("click", () => authAction("login"));
+$("#authRegister")?.addEventListener("click", () => authAction("register"));
+$("#authLogout")?.addEventListener("click", async () => {
+  try { await api("/api/auth/logout", {method:"POST"}); setText("#authMessage", "Oturum kapatıldı."); $("#authLogout").hidden=true; }
+  catch(e) { setText("#authMessage", e.message); }
+});
+$("#createApiKey")?.addEventListener("click", async () => {
+  const name = $("#apiKeyName").value.trim();
+  if (!name) { setText("#authMessage", "Önce anahtara bir isim ver."); return; }
+  try {
+    const data = await api("/api/keys", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,environment:$("#apiKeyEnvironment").value})});
+    const box = $("#newApiKey"); box.hidden=false; box.replaceChildren();
+    const strong = document.createElement("strong"); strong.textContent="Yeni API anahtarın (yalnızca şimdi gösterilir):";
+    const code = document.createElement("p"); code.textContent=data.key;
+    const copy = document.createElement("button"); copy.textContent="Anahtarı kopyala";
+    copy.addEventListener("click", async()=>{await navigator.clipboard.writeText(data.key);copy.textContent="Kopyalandı";});
+    box.append(strong,code,copy); await refreshApiCenter();
+  } catch(e) { setText("#authMessage", e.message); }
+});
+
+const originalSwitchTab = switchTab;
+switchTab = function(id) { originalSwitchTab(id); if (id === "apicenter") refreshApiCenter(); };
