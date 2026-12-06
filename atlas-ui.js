@@ -66,6 +66,7 @@
   }
   async function loadWorkflows() {
     try { const d=await request('/api/workflows'); fill('#workflowList',(d.workflows||[]).map(w=>row(w.name,`${w.status} · ${w.description||''}`,[
+      {label:'AI ile çalıştır',click:async()=>{try{const result=await request(`/api/workflows/${encodeURIComponent(w.id)}/run`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});alert(result.output||'Görev tamamlandı.');loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
       {label:'Tamamlandı',click:async()=>{try{await request(`/api/workflows/${encodeURIComponent(w.id)}`,json('PATCH',{status:'completed'}));loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}},
       {label:'Sil',click:async()=>{if(!confirm('Görev silinsin mi?'))return;try{await request(`/api/workflows/${encodeURIComponent(w.id)}`,{method:'DELETE'});loadWorkflows();}catch(e){say('#workflowMessage',e.message);}}}
     ])), 'Henüz iş akışı görevi yok.'); } catch(e) { fill('#workflowList',[],`Giriş gerekli: ${e.message}`); }

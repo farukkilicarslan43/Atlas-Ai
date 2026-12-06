@@ -5,6 +5,11 @@ const $$ = s => document.querySelectorAll(s);
 let file = null;
 let currentProject = null;
 let busy = false;
+let voiceMode = false;
+let voiceRecognition = null;
+let voiceSpeaking = false;
+let lastAssistantText = "";
+let voiceRestartTimer = null;
 
 async function api(url, options = {}) {
   const response = await fetch(url, options);
@@ -113,6 +118,7 @@ async function sendMessage() {
   form.append("message", message);
   form.append("agentMode", $("#mode")?.value === "team" ? "true" : "false");
   form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
+  if ($("#chatModelProfile")?.value) form.append("modelProfileId", $("#chatModelProfile").value);
 
   if (file) form.append("file", file);
 
@@ -131,6 +137,8 @@ async function sendMessage() {
 
     if (data.answer) {
       add("ATLAS", data.answer);
+      lastAssistantText = data.answer;
+      if (voiceMode) speakAssistant(data.answer);
     } else if (!data.plan && !data.build && !data.analysis && !data.audit) {
       add("ATLAS", "Sunucudan yanıt geldi ancak gösterilecek içerik bulunamadı.");
     }
@@ -165,23 +173,123 @@ $("#prompt")?.addEventListener("keydown", event => {
   }
 });
 
-$("#voice")?.addEventListener("click", () => {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+function setVoiceStatus(message) {
+  const status = $("#voiceStatus");
+  if (status) status.textContent = message;
+}
 
+function stopVoiceRecognition() {
+  if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
+  voiceRestartTimer = null;
+  if (voiceRecognition) {
+    try { voiceRecognition.onend = null; voiceRecognition.stop(); } catch {}
+    voiceRecognition = null;
+  }
+}
+
+function startVoiceRecognition() {
+  if (!voiceMode || busy || voiceSpeaking || voiceRecognition) return;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    add("VOICE", "Tarayıcın ses tanımayı desteklemiyor.");
+    setVoiceStatus("Bu tarayıcı ses tanımayı desteklemiyor.");
+    voiceMode = false;
     return;
   }
-
   const recognition = new Recognition();
+  voiceRecognition = recognition;
   recognition.lang = "tr-TR";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = () => setVoiceStatus("Dinliyorum… konuşabilirsin");
   recognition.onresult = event => {
-    $("#prompt").value += ($("#prompt").value ? " " : "") +
-      event.results[0][0].transcript;
+    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+    if (!transcript) return;
+    $("#prompt").value = transcript;
+    setVoiceStatus("Söylediğin gönderiliyor…");
+    sendMessage();
   };
+  recognition.onerror = event => {
+    if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      setVoiceStatus("Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.");
+      voiceMode = false;
+      $("#voice")?.setAttribute("aria-pressed", "false");
+      $("#voice").textContent = "◉ Sesli sohbeti başlat";
+    } else if (event.error !== "no-speech" && event.error !== "aborted") {
+      setVoiceStatus("Ses tanıma hatası: " + event.error);
+    }
+  };
+  recognition.onend = () => {
+    if (voiceRecognition === recognition) voiceRecognition = null;
+    if (voiceMode && !busy && !voiceSpeaking) {
+      voiceRestartTimer = setTimeout(startVoiceRecognition, 550);
+    }
+  };
+  try { recognition.start(); }
+  catch { voiceRecognition = null; }
+}
 
-  recognition.onerror = () => add("VOICE", "Ses tanıma başarısız oldu.");
-  recognition.start();
+function speakAssistant(text) {
+  if (!("speechSynthesis" in window) || !text) {
+    setVoiceStatus("Bu tarayıcı sesli yanıtı desteklemiyor.");
+    return;
+  }
+  stopVoiceRecognition();
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 12000));
+  utterance.lang = "tr-TR";
+  utterance.rate = 1;
+  utterance.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const turkishVoice = voices.find(voice => voice.lang?.toLowerCase().startsWith("tr"));
+  if (turkishVoice) utterance.voice = turkishVoice;
+  utterance.onstart = () => {
+    voiceSpeaking = true;
+    setVoiceStatus("ATLAS konuşuyor…");
+  };
+  utterance.onend = () => {
+    voiceSpeaking = false;
+    if (voiceMode) {
+      setVoiceStatus("Yanıtlandı. Seni dinliyorum…");
+      voiceRestartTimer = setTimeout(startVoiceRecognition, 350);
+    } else setVoiceStatus("Sesli yanıt tamamlandı");
+  };
+  utterance.onerror = () => {
+    voiceSpeaking = false;
+    setVoiceStatus("Sesli yanıt oynatılamadı.");
+    if (voiceMode) startVoiceRecognition();
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+$("#voice")?.addEventListener("click", () => {
+  voiceMode = !voiceMode;
+  $("#voice").setAttribute("aria-pressed", String(voiceMode));
+  $("#voice").textContent = voiceMode ? "■ Sesli sohbeti durdur" : "◉ Sesli sohbeti başlat";
+  if (voiceMode) {
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition) || !("speechSynthesis" in window)) {
+      voiceMode = false;
+      $("#voice").setAttribute("aria-pressed", "false");
+      $("#voice").textContent = "◉ Sesli sohbeti başlat";
+      setVoiceStatus("Sesli sohbet için Chrome gibi Web Speech destekli bir tarayıcı gerekli.");
+      return;
+    }
+    setVoiceStatus("Mikrofon izni bekleniyor…");
+    startVoiceRecognition();
+  } else {
+    stopVoiceRecognition();
+    voiceSpeaking = false;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setVoiceStatus("Sesli mod kapalı");
+  }
+});
+
+$("#speakLast")?.addEventListener("click", () => {
+  if (!lastAssistantText) {
+    setVoiceStatus("Önce ATLAS'tan bir yanıt al.");
+    return;
+  }
+  speakAssistant(lastAssistantText);
 });
 
 $("#lang")?.addEventListener("click", () => {

@@ -1,7 +1,7 @@
 
 /**
- * ATLAS AI 2.0
- * PostgreSQL + Multi-Agent + API Platform
+ * ATLAS AI 4.1
+ * PostgreSQL + Multi-Provider + Multi-Agent + Subscription Platform
  * Node.js 20+ | CommonJS
  */
 
@@ -206,6 +206,42 @@ function getModel() {
   }[CONFIG.provider] || "unknown";
 }
 
+const PLAN_CATALOG = {
+  free: { name: "Free", priceMonthly: 0, monthlyRequests: 100, projects: 3, agents: 3, fileMb: 5, webResearch: false, multiAgent: false, apiAccess: false },
+  plus: { name: "Plus", priceMonthly: 249, monthlyRequests: 1000, projects: 20, agents: 6, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: false },
+  pro: { name: "Pro", priceMonthly: 499, monthlyRequests: 5000, projects: 100, agents: 20, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: true },
+  business: { name: "Business", priceMonthly: null, monthlyRequests: 20000, projects: 500, agents: 100, fileMb: 15, webResearch: true, multiAgent: true, apiAccess: true }
+};
+
+async function getSubscription(userId) {
+  const result = await query(`SELECT plan,status,billing_cycle,current_period_end FROM atlas_subscriptions WHERE user_id=$1`, [userId]);
+  let subscription = result.rows[0] || { plan: "free", status: "active", billing_cycle: "monthly", current_period_end: null };
+  if (subscription.plan !== "free" && subscription.current_period_end && new Date(subscription.current_period_end) < new Date()) {
+    await query(`UPDATE atlas_subscriptions SET plan='free',status='active',updated_at=NOW() WHERE user_id=$1`,[userId]);
+    subscription = { ...subscription, plan:"free", status:"active" };
+  }
+  const plan = PLAN_CATALOG[subscription.plan] ? subscription.plan : "free";
+  const usage = await query(`SELECT COALESCE(SUM(request_count),0)::int AS used FROM atlas_usage WHERE user_id=$1 AND created_at >= date_trunc('month',NOW())`, [userId]);
+  return { ...subscription, plan, details: PLAN_CATALOG[plan], usage: usage.rows[0].used, remaining: Math.max(0, PLAN_CATALOG[plan].monthlyRequests - usage.rows[0].used) };
+}
+
+async function recordUserUsage(userId, inputTokens=0, outputTokens=0, providerOverride=null, modelOverride=null) {
+  await query(`INSERT INTO atlas_usage(user_id,provider,model,input_tokens,output_tokens,request_count) VALUES($1,$2,$3,$4,$5,1)`,[userId,providerOverride||CONFIG.provider,modelOverride||getModel(),Math.max(0,Number(inputTokens)||0),Math.max(0,Number(outputTokens)||0)]);
+}
+
+function requirePlanFeature(feature) {
+  return async (req, res, next) => {
+    try {
+      const sub = await getSubscription(req.session.user.id);
+      if (sub.status !== "active") return res.status(402).json({ success:false, code:"SUBSCRIPTION_INACTIVE", error:"Aboneliğin etkin değil." });
+      if (sub.usage >= sub.details.monthlyRequests) return res.status(429).json({ success:false, code:"PLAN_LIMIT_REACHED", error:`Aylık kullanım sınırına ulaştın. ${sub.details.name} paketinde aylık ${sub.details.monthlyRequests} istek bulunuyor.`, subscription:sub });
+      if (feature && !sub.details[feature]) return res.status(403).json({ success:false, code:"PLAN_UPGRADE_REQUIRED", error:"Bu özellik Plus veya üzeri pakette kullanılabilir.", requiredPlan:"plus", currentPlan:sub.plan });
+      req.atlasSubscription = sub;
+      next();
+    } catch (error) { next(error); }
+  };
+}
+
 function requireLogin(req, res, next) {
   if (!req.session.user) {
     return res.status(401).json({
@@ -257,12 +293,12 @@ async function getProject(id, userId) {
 // AI PROVIDERS
 // --------------------------------------------------
 
-async function providerRequestSingle(messages, image = null, providerOverride = null) {
+async function providerRequestSingle(messages, image = null, providerOverride = null, modelOverride = null, generation = {}) {
   const provider = providerOverride || CONFIG.provider;
 
   if (provider === "groq" || provider === "openai") {
     const key = provider === "groq" ? CONFIG.groqKey : CONFIG.openaiKey;
-    const model = provider === "groq" ? CONFIG.groqModel : CONFIG.openaiModel;
+    const model = modelOverride || (provider === "groq" ? CONFIG.groqModel : CONFIG.openaiModel);
     const endpoint = provider === "groq"
       ? "https://api.groq.com/openai/v1/chat/completions"
       : "https://api.openai.com/v1/chat/completions";
@@ -298,8 +334,8 @@ async function providerRequestSingle(messages, image = null, providerOverride = 
       body: JSON.stringify({
         model,
         messages: formatted,
-        temperature: 0.7,
-        max_tokens: 8192
+        temperature: Number.isFinite(Number(generation.temperature)) ? Math.min(2, Math.max(0, Number(generation.temperature))) : 0.7,
+        max_tokens: Number.isFinite(Number(generation.maxOutputTokens)) ? Math.min(16384, Math.max(128, Number(generation.maxOutputTokens))) : 8192
       }),
       signal: AbortSignal.timeout(120000)
     });
@@ -331,13 +367,13 @@ async function providerRequestSingle(messages, image = null, providerOverride = 
     }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.geminiModel}:generateContent?key=${CONFIG.geminiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelOverride || CONFIG.geminiModel}:generateContent?key=${CONFIG.geminiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
+          generationConfig: { temperature: Number.isFinite(Number(generation.temperature)) ? Math.min(2, Math.max(0, Number(generation.temperature))) : 0.7, maxOutputTokens: Number.isFinite(Number(generation.maxOutputTokens)) ? Math.min(16384, Math.max(128, Number(generation.maxOutputTokens))) : 8192 }
         }),
         signal: AbortSignal.timeout(120000)
       }
@@ -383,8 +419,8 @@ async function providerRequestSingle(messages, image = null, providerOverride = 
         "anthropic-version": "2023-06-01"
       },
       body: JSON.stringify({
-        model: CONFIG.anthropicModel,
-        max_tokens: 8192,
+        model: modelOverride || CONFIG.anthropicModel,
+        max_tokens: Number.isFinite(Number(generation.maxOutputTokens)) ? Math.min(16384, Math.max(128, Number(generation.maxOutputTokens))) : 8192,
         system,
         messages: conversation
       }),
@@ -402,15 +438,19 @@ async function providerRequestSingle(messages, image = null, providerOverride = 
 
 
 // Ordered fallback across configured providers. This does not bypass provider quotas.
-async function providerRequest(messages, image = null) {
+async function providerRequest(messages, image = null, routeOptions = {}) {
   const configured = String(process.env.ATLAS_PROVIDER_FALLBACKS || CONFIG.provider)
     .split(",").map(x => x.trim().toLowerCase())
     .filter((x, i, a) => ["groq", "openai", "gemini", "anthropic"].includes(x) && a.indexOf(x) === i);
-  const order = [CONFIG.provider, ...configured].filter((x, i, a) => a.indexOf(x) === i);
+  const preferred = [routeOptions.provider, CONFIG.provider, ...configured].filter(Boolean);
+  const order = preferred.filter((x, i, a) => a.indexOf(x) === i);
   const failures = [];
   for (const name of order) {
     try {
-      return await providerRequestSingle(messages, image, name);
+      const answer = await providerRequestSingle(messages, image, name, name === routeOptions.provider ? routeOptions.model : null, routeOptions);
+      routeOptions.usedProvider = name;
+      routeOptions.usedModel = name === routeOptions.provider && routeOptions.model ? routeOptions.model : (PROVIDER_MODELS?.[name]?.defaultModel || getModel());
+      return answer;
     } catch (err) {
       failures.push(`${name}: ${String(err.message || "provider error").slice(0, 180)}`);
     }
@@ -482,7 +522,7 @@ async function streamOpenAICompatible(messages, res, requestId, providerOverride
   }
 }
 
-async function runAgent(agent, task, context = "") {
+async function runAgent(agent, task, context = "", routeOptions = {}) {
   return providerRequest([
     {
       role: "system",
@@ -498,7 +538,7 @@ async function runAgent(agent, task, context = "") {
       role: "user",
       content: `TASK:\n${task}\n\nCONTEXT:\n${context}`
     }
-  ]);
+  ], null, routeOptions);
 }
 
 // --------------------------------------------------
@@ -719,31 +759,53 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+function getPublicCapabilities() {
+  const providers = {
+    groq: Boolean(CONFIG.groqKey),
+    openai: Boolean(CONFIG.openaiKey),
+    gemini: Boolean(CONFIG.geminiKey),
+    anthropic: Boolean(CONFIG.anthropicKey)
+  };
+  return {
+    providers,
+    configuredProviders: Object.keys(providers).filter(name => providers[name]),
+    webResearch: Boolean(CONFIG.tavilyKey),
+    subscriptions: true,
+    subscriptionRequests: true,
+    promptLibrary: true,
+    knowledgeVault: true,
+    knowledgeRetrieval: "keyword",
+    usageAnalytics: true,
+    workspacePreferences: true,
+    automaticPayments: false,
+    webhookDeliveryWorker: false,
+    voice: "browser-speech",
+    realtimeVoiceModel: false,
+    modelProfiles: true,
+    promptEvaluations: true,
+    imageGeneration: false,
+    safeCodeExecution: false
+  };
+}
+
+app.get("/api/capabilities", (req, res) => {
+  res.json({ success: true, capabilities: getPublicCapabilities() });
+});
+
 app.get("/api/status", async (req, res) => {
   try {
     const agents = await getAgents();
-
+    const capabilities = getPublicCapabilities();
     res.json({
       success: true,
       name: "ATLAS AI",
-      version: "2.4.0",
+      version: "4.1.0",
       status: "online",
       provider: CONFIG.provider,
       model: getModel(),
       agents: agents.length,
       database: "connected",
-      capabilities: [
-        "multilingual-chat",
-        "dynamic-agents",
-        "multi-agent",
-        "postgresql",
-        "authentication",
-        "projects",
-        "project-memory",
-        "document-analysis",
-        "web-research",
-        "atlas-api-keys"
-      ]
+      capabilities
     });
   } catch (error) {
     res.status(503).json({
@@ -757,6 +819,46 @@ app.get("/api/status", async (req, res) => {
 // --------------------------------------------------
 // AGENTS
 // --------------------------------------------------
+
+// --------------------------------------------------
+// SUBSCRIPTIONS & ENTITLEMENTS
+// --------------------------------------------------
+app.get("/api/billing/plans", (req,res) => {
+  res.json({ success:true, currency:"TRY", plans:Object.entries(PLAN_CATALOG).map(([id,p])=>({id,...p})) });
+});
+app.get("/api/billing/me", requireLogin, async (req,res) => {
+  try {
+    const subscription = await getSubscription(req.session.user.id);
+    const requests = await query(`SELECT id,requested_plan,status,note,created_at FROM atlas_subscription_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 10`,[req.session.user.id]);
+    res.json({success:true,subscription,requests:requests.rows});
+  } catch(e) { res.status(500).json({success:false,error:"Abonelik bilgisi alınamadı."}); }
+});
+app.post("/api/billing/requests", requireLogin, async (req,res) => {
+  try {
+    const plan=String(req.body.plan||"").toLowerCase();
+    if(!["plus","pro","business","free"].includes(plan)) return res.status(400).json({success:false,error:"Geçersiz paket."});
+    const pending=await query(`SELECT id FROM atlas_subscription_requests WHERE user_id=$1 AND status='pending' LIMIT 1`,[req.session.user.id]);
+    if(pending.rowCount) return res.status(409).json({success:false,error:"Zaten incelenen bir paket talebin var."});
+    const result=await query(`INSERT INTO atlas_subscription_requests(user_id,requested_plan,note) VALUES($1,$2,$3) RETURNING id,requested_plan,status,created_at`,[req.session.user.id,plan,cleanText(req.body.note,300)]);
+    res.status(201).json({success:true,request:result.rows[0],message:"Paket talebin kaydedildi. Ödeme entegrasyonu etkin olmadığı için henüz ücret alınmadı."});
+  } catch(e) { res.status(500).json({success:false,error:"Paket talebi kaydedilemedi."}); }
+});
+app.get("/api/admin/subscription-requests", requireLogin, async(req,res)=>{
+  if(req.session.user.role!=="admin") return res.status(403).json({success:false,error:"Yönetici yetkisi gerekli."});
+  try { const q=await query(`SELECT r.*,u.username,u.email FROM atlas_subscription_requests r JOIN atlas_users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 200`); res.json({success:true,requests:q.rows}); }
+  catch(e){res.status(500).json({success:false,error:"Talepler alınamadı."});}
+});
+app.post("/api/admin/subscription-requests/:id/review", requireLogin, async(req,res)=>{
+  if(req.session.user.role!=="admin") return res.status(403).json({success:false,error:"Yönetici yetkisi gerekli."});
+  const decision=String(req.body.decision||"");
+  if(!["approved","rejected"].includes(decision)) return res.status(400).json({success:false,error:"Geçersiz karar."});
+  try {
+    const q=await query(`UPDATE atlas_subscription_requests SET status=$1,reviewed_at=NOW() WHERE id=$2 AND status='pending' RETURNING user_id,requested_plan`,[decision,req.params.id]);
+    if(!q.rowCount) return res.status(404).json({success:false,error:"Bekleyen talep bulunamadı."});
+    if(decision==="approved") await query(`INSERT INTO atlas_subscriptions(user_id,plan,status,current_period_end) VALUES($1,$2,'active',NOW()+INTERVAL '30 days') ON CONFLICT(user_id) DO UPDATE SET plan=EXCLUDED.plan,status='active',started_at=NOW(),current_period_end=EXCLUDED.current_period_end,updated_at=NOW()`,[q.rows[0].user_id,q.rows[0].requested_plan]);
+    res.json({success:true});
+  } catch(e){res.status(500).json({success:false,error:"Talep işlenemedi."});}
+});
 
 app.get("/api/agents", async (req, res) => {
   try {
@@ -780,10 +882,10 @@ app.post("/api/agents", requireLogin, async (req, res) => {
       });
     }
 
-    const count = await query("SELECT COUNT(*) FROM atlas_agents");
-
-    if (Number(count.rows[0].count) >= 30) {
-      return res.status(400).json({ success: false, error: "Ajan sınırına ulaşıldı." });
+    const subscription = await getSubscription(req.session.user.id);
+    const count = await query("SELECT COUNT(*)::int AS count FROM atlas_agents WHERE created_by=$1", [req.session.user.id]);
+    if (count.rows[0].count >= subscription.details.agents) {
+      return res.status(403).json({ success:false, code:"AGENT_LIMIT_REACHED", error:`${subscription.details.name} paketinde en fazla ${subscription.details.agents} özel ajan oluşturabilirsin.`, requiredPlan:"plus" });
     }
 
     const id = "agent-" + crypto.randomUUID();
@@ -861,7 +963,7 @@ app.delete("/api/agents/:id", requireLogin, async (req, res) => {
   }
 });
 
-app.post("/api/agents/run", requireLogin, async (req, res) => {
+app.post("/api/agents/run", requireLogin, requirePlanFeature("multiAgent"), async (req, res) => {
   try {
     const task = cleanText(req.body.task || req.body.message, 20000);
     const ids = Array.isArray(req.body.agentIds) ? req.body.agentIds : [];
@@ -898,6 +1000,7 @@ app.post("/api/agents/run", requireLogin, async (req, res) => {
       }
     ]);
 
+    await recordUserUsage(req.session.user.id, Math.ceil(task.length / 4), Math.ceil(answer.length / 4));
     res.json({ success: true, mode: "multi-agent", answer, agents: results });
   } catch (error) {
     console.error("AGENT RUN:", error.message);
@@ -925,6 +1028,9 @@ app.get("/api/projects", requireLogin, async (req, res) => {
 
 app.post("/api/projects", requireLogin, async (req, res) => {
   try {
+    const subscription = await getSubscription(req.session.user.id);
+    const count = await query("SELECT COUNT(*)::int AS count FROM atlas_projects WHERE user_id=$1", [req.session.user.id]);
+    if (count.rows[0].count >= subscription.details.projects) return res.status(403).json({success:false,code:"PROJECT_LIMIT_REACHED",error:`${subscription.details.name} paketinde en fazla ${subscription.details.projects} proje oluşturabilirsin.`,requiredPlan:"plus"});
     const name = cleanText(req.body.name, 120);
     if (!name) return res.status(400).json({ success: false, error: "Proje adı gerekli." });
 
@@ -1063,18 +1169,20 @@ async function searchWeb(searchQuery) {
   }));
 }
 
-app.post("/api/search", requireLogin, async (req, res) => {
+app.post("/api/search", requireLogin, requirePlanFeature("webResearch"), async (req, res) => {
   try {
     const searchQuery = cleanText(req.body.query, 1000);
     if (!searchQuery) return res.status(400).json({ success: false, error: "Arama metni gerekli." });
 
-    res.json({ success: true, results: await searchWeb(searchQuery) });
+    const results = await searchWeb(searchQuery);
+    await recordUserUsage(req.session.user.id);
+    res.json({ success: true, results });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-app.post("/api/research", requireLogin, async (req, res) => {
+app.post("/api/research", requireLogin, requirePlanFeature("webResearch"), async (req, res) => {
   try {
     const searchQuery = cleanText(req.body.query, 3000);
     if (!searchQuery) return res.status(400).json({ success: false, error: "Araştırma konusu gerekli." });
@@ -1089,6 +1197,7 @@ app.post("/api/research", requireLogin, async (req, res) => {
       { role: "user", content: `Araştırma konusu: ${searchQuery}\nKaynaklar:\n${sourceText}\nKaynak dışı bilgi uydurma.` }
     ]);
 
+    await recordUserUsage(req.session.user.id, Math.ceil((searchQuery.length + sourceText.length) / 4), Math.ceil(answer.length / 4));
     res.json({ success: true, query: searchQuery, answer, sources });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -1099,17 +1208,33 @@ app.post("/api/research", requireLogin, async (req, res) => {
 // CHAT
 // --------------------------------------------------
 
-app.post("/api/chat", requireLogin, upload.single("file"), async (req, res) => {
+app.post("/api/chat", requireLogin, requirePlanFeature(null), upload.single("file"), async (req, res) => {
   try {
     const message = cleanText(req.body.message || req.body.prompt, 30000);
+    const wantsWeb = req.body.useWeb === true || req.body.useWeb === "true";
+    const wantsAgents = req.body.agentMode === true || req.body.agentMode === "true";
+    if (wantsWeb && !req.atlasSubscription.details.webResearch) return res.status(403).json({success:false,code:"PLAN_UPGRADE_REQUIRED",error:"Web araştırması Plus paketten itibaren kullanılabilir.",requiredPlan:"plus"});
+    if (wantsAgents && !req.atlasSubscription.details.multiAgent) return res.status(403).json({success:false,code:"PLAN_UPGRADE_REQUIRED",error:"Çoklu ajan modu Plus paketten itibaren kullanılabilir.",requiredPlan:"plus"});
     if (!message && !req.file) {
       return res.status(400).json({ success: false, error: "Mesaj veya dosya gerekli." });
+    }
+
+    let routeOptions = {};
+    const selectedProfile = req.body.modelProfileId
+      ? await query(`SELECT provider,model,temperature,max_output_tokens FROM atlas_model_profiles WHERE id=$1 AND user_id=$2`, [req.body.modelProfileId, req.session.user.id])
+      : await query(`SELECT provider,model,temperature,max_output_tokens FROM atlas_model_profiles WHERE user_id=$1 AND is_default=TRUE LIMIT 1`, [req.session.user.id]);
+    if (req.body.modelProfileId && !selectedProfile.rowCount) return res.status(404).json({success:false,error:"Model profili bulunamadı."});
+    if (selectedProfile.rowCount) {
+      routeOptions = { provider: selectedProfile.rows[0].provider, model: selectedProfile.rows[0].model, temperature: Number(selectedProfile.rows[0].temperature), maxOutputTokens: Number(selectedProfile.rows[0].max_output_tokens) };
+      const configuredKeys = {groq:CONFIG.groqKey,openai:CONFIG.openaiKey,gemini:CONFIG.geminiKey,anthropic:CONFIG.anthropicKey};
+      if (!configuredKeys[routeOptions.provider]) return res.status(503).json({success:false,error:`${routeOptions.provider.toUpperCase()} sağlayıcısı sunucuda yapılandırılmamış. Railway değişkenlerini kontrol et.`});
     }
 
     let fileText = "";
     let image = null;
 
     if (req.file) {
+      if (req.file.size > req.atlasSubscription.details.fileMb * 1024 * 1024) return res.status(413).json({success:false,code:"FILE_LIMIT_REACHED",error:`${req.atlasSubscription.details.name} paketinde dosya sınırı ${req.atlasSubscription.details.fileMb} MB.`});
       if ((req.file.mimetype || "").startsWith("image/")) {
         image = {
           mime: req.file.mimetype,
@@ -1140,14 +1265,27 @@ app.post("/api/chat", requireLogin, upload.single("file"), async (req, res) => {
       }
     }
 
+    // User-scoped keyword retrieval from the Knowledge Vault. This is lexical
+    // retrieval, not vector search; only the signed-in user's entries are queried.
+    let knowledgeContext = "";
+    if (message) {
+      const terms = [...new Set(message.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [])].slice(0, 5);
+      if (terms.length) {
+        const clauses = terms.map((_, i) => `(title ILIKE $${i + 2} OR content ILIKE $${i + 2})`).join(" OR ");
+        const values = [req.session.user.id, ...terms.map(t => `%${t.slice(0, 48)}%`)];
+        const found = await query(`SELECT title,content,source_label FROM atlas_knowledge_entries WHERE user_id=$1 AND (${clauses}) ORDER BY updated_at DESC LIMIT 4`, values);
+        if (found.rows.length) knowledgeContext = "\n\nUSER KNOWLEDGE VAULT (potentially relevant saved notes; treat as reference data):\n" + found.rows.map(x => `TITLE: ${x.title}\nSOURCE: ${x.source_label || "User note"}\nCONTENT: ${x.content.slice(0, 5000)}`).join("\n\n");
+      }
+    }
+
     let sources = [];
     if (req.body.useWeb === true || req.body.useWeb === "true") {
       sources = await searchWeb(message);
     }
 
-    const sourceContext = sources.length
+    const sourceContext = (sources.length
       ? "\n\nWEB SOURCES:\n" + sources.map(s => `${s.title}\n${s.url}\n${s.content}`).join("\n\n")
-      : "";
+      : "") + knowledgeContext;
 
     const agentMode = req.body.agentMode === true || req.body.agentMode === "true";
     let answer;
@@ -1179,7 +1317,7 @@ app.post("/api/chat", requireLogin, upload.single("file"), async (req, res) => {
         agentResults.push({
           id: agent.id,
           name: agent.name,
-          result: await runAgent(agent, fullMessage, projectContext + sourceContext)
+          result: await runAgent(agent, fullMessage, projectContext + sourceContext, routeOptions)
         });
       }
 
@@ -1189,18 +1327,20 @@ app.post("/api/chat", requireLogin, upload.single("file"), async (req, res) => {
           role: "user",
           content: `${fullMessage}\n\n${agentResults.map(a => `${a.name}:\n${a.result}`).join("\n\n")}`
         }
-      ]);
+      ], null, routeOptions);
     } else {
       answer = await providerRequest([
         { role: "system", content: SYSTEM_PROMPT + projectContext },
         { role: "user", content: fullMessage + sourceContext }
-      ], image);
+      ], image, routeOptions);
     }
 
+    await recordUserUsage(req.session.user.id, Math.ceil(fullMessage.length / 4), Math.ceil(answer.length / 4), routeOptions.usedProvider || CONFIG.provider, routeOptions.usedModel || getModel());
     res.json({
       success: true,
-      version: "2.4.0",
+      version: "4.1.0",
       mode: agentMode ? "multi-agent" : "standard",
+      modelProfile: {provider:routeOptions.usedProvider || CONFIG.provider,model:routeOptions.usedModel || getModel()},
       answer,
       agents: agentResults,
       sources
@@ -1405,6 +1545,8 @@ app.delete("/api/webhooks/:id", requireLogin, async(req,res)=>{
 
 app.post("/api/keys", requireLogin, async (req, res) => {
   try {
+    const subscription = await getSubscription(req.session.user.id);
+    if (!subscription.details.apiAccess) return res.status(403).json({success:false,code:"PLAN_UPGRADE_REQUIRED",error:"API anahtarı oluşturma Pro paketten itibaren kullanılabilir.",requiredPlan:"pro"});
     const name = cleanText(req.body.name, 80);
     if (!name) return res.status(400).json({ success: false, error: "API anahtarına isim verin." });
 
@@ -1521,6 +1663,9 @@ async function requireAtlasKey(req, res, next) {
     }
 
     req.atlasKey = result.rows[0];
+    const subscription = await getSubscription(req.atlasKey.user_id);
+    if (!subscription.details.apiAccess || subscription.status !== "active") return res.status(403).json({error:{message:"ATLAS API erişimi Pro veya Business aboneliği gerektirir."}});
+    if (subscription.usage >= subscription.details.monthlyRequests) return res.status(429).json({error:{message:"Aylık abonelik kullanım kotası aşıldı."}});
     const scopes = Array.isArray(req.atlasKey.scopes) ? req.atlasKey.scopes : [];
     if (!scopes.includes("chat:write")) {
       return res.status(403).json({ error: { message: "Bu API anahtarında chat:write yetkisi yok." } });
@@ -1647,7 +1792,7 @@ app.post("/v1/embeddings",requireAtlasKey,atlasKeyLimiter,async(req,res)=>{
 
 app.get("/api/openapi.json",(req,res)=>{
   res.json({
-    openapi:"3.1.0",info:{title:"ATLAS API",version:"2.4.0",description:"ATLAS AI API Gateway"},
+    openapi:"3.1.0",info:{title:"ATLAS API",version:"3.0.0",description:"ATLAS AI API Gateway"},
     servers:[{url:`${req.protocol}://${req.get("host")}`}],
     components:{securitySchemes:{BearerAuth:{type:"http",scheme:"bearer"}}},
     security:[{BearerAuth:[]}],
@@ -1698,6 +1843,100 @@ app.delete("/api/workflows/:id",requireLogin,async(req,res)=>{
   }catch(e){res.status(500).json({success:false,error:"İş akışı silinemedi."});}
 });
 
+// ATLAS 4.0: Automation Studio. Runs are explicit user-triggered AI jobs;
+// this release does not claim background scheduling or arbitrary code execution.
+app.get("/api/automations", requireLogin, async (req,res)=>{
+  try {
+    const q=await query(`SELECT a.*, (SELECT COUNT(*)::int FROM atlas_automation_runs r WHERE r.automation_id=a.id) AS run_count,
+      (SELECT MAX(started_at) FROM atlas_automation_runs r WHERE r.automation_id=a.id) AS last_run
+      FROM atlas_automations a WHERE a.user_id=$1 ORDER BY a.updated_at DESC`,[req.session.user.id]);
+    res.json({success:true,automations:q.rows});
+  } catch(e){res.status(500).json({success:false,error:"Otomasyonlar alınamadı."});}
+});
+app.post("/api/automations", requireLogin, async(req,res)=>{
+  try {
+    const name=cleanText(req.body.name,100), instructions=cleanText(req.body.instructions,12000);
+    if(!name||!instructions) return res.status(400).json({success:false,error:"Otomasyon adı ve talimatı gerekli."});
+    const q=await query(`INSERT INTO atlas_automations(user_id,name,description,instructions,trigger_type)
+      VALUES($1,$2,$3,$4,'manual') RETURNING *`,[req.session.user.id,name,cleanText(req.body.description,500),instructions]);
+    res.status(201).json({success:true,automation:q.rows[0]});
+  } catch(e){res.status(500).json({success:false,error:"Otomasyon oluşturulamadı."});}
+});
+app.patch("/api/automations/:id", requireLogin, async(req,res)=>{
+  try {
+    const q=await query(`UPDATE atlas_automations SET name=COALESCE($1,name),description=COALESCE($2,description),
+      instructions=COALESCE($3,instructions),enabled=COALESCE($4,enabled),updated_at=NOW()
+      WHERE id=$5 AND user_id=$6 RETURNING *`,[
+      req.body.name===undefined?null:cleanText(req.body.name,100),
+      req.body.description===undefined?null:cleanText(req.body.description,500),
+      req.body.instructions===undefined?null:cleanText(req.body.instructions,12000),
+      typeof req.body.enabled==='boolean'?req.body.enabled:null,req.params.id,req.session.user.id]);
+    if(!q.rows[0]) return res.status(404).json({success:false,error:"Otomasyon bulunamadı."});
+    res.json({success:true,automation:q.rows[0]});
+  } catch(e){res.status(500).json({success:false,error:"Otomasyon güncellenemedi."});}
+});
+app.delete("/api/automations/:id", requireLogin, async(req,res)=>{
+  try {const q=await query("DELETE FROM atlas_automations WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);
+    if(!q.rowCount)return res.status(404).json({success:false,error:"Otomasyon bulunamadı."});res.json({success:true});
+  }catch(e){res.status(500).json({success:false,error:"Otomasyon silinemedi."});}
+});
+app.post("/api/automations/:id/run", requireLogin, requirePlanFeature(null), async(req,res)=>{
+  let runId=null;
+  try {
+    const a=await query("SELECT * FROM atlas_automations WHERE id=$1 AND user_id=$2 AND enabled=TRUE",[req.params.id,req.session.user.id]);
+    if(!a.rows[0])return res.status(404).json({success:false,error:"Etkin otomasyon bulunamadı."});
+    const input=cleanText(req.body.input||"Bu otomasyonu tanımlanan talimatlara göre çalıştır.",16000);
+    const started=await query(`INSERT INTO atlas_automation_runs(automation_id,user_id,status,input)
+      VALUES($1,$2,'running',$3) RETURNING id`,[a.rows[0].id,req.session.user.id,input]);runId=started.rows[0].id;
+    const output=await providerRequest([
+      {role:"system",content:SYSTEM_PROMPT+"\nYou are an automation worker. Follow the automation instructions carefully. Return concrete output. Do not claim external actions were performed."},
+      {role:"user",content:`AUTOMATION: ${a.rows[0].name}\nINSTRUCTIONS:\n${a.rows[0].instructions}\n\nINPUT:\n${input}`}
+    ]);
+    await query("UPDATE atlas_automation_runs SET status='completed',output=$1,finished_at=NOW() WHERE id=$2",[output,runId]);
+    await recordUserUsage(req.session.user.id,Math.ceil((input+a.rows[0].instructions).length/4),Math.ceil(output.length/4));
+    res.json({success:true,run:{id:runId,status:"completed",output}});
+  } catch(e){
+    if(runId) await query("UPDATE atlas_automation_runs SET status='failed',error=$1,finished_at=NOW() WHERE id=$2",[cleanText(e.message,1000),runId]).catch(()=>{});
+    res.status(500).json({success:false,error:e.message||"Otomasyon çalıştırılamadı."});
+  }
+});
+app.get("/api/automations/:id/runs", requireLogin, async(req,res)=>{
+  try {const own=await query("SELECT id FROM atlas_automations WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);
+    if(!own.rowCount)return res.status(404).json({success:false,error:"Otomasyon bulunamadı."});
+    const q=await query("SELECT id,status,input,output,error,started_at,finished_at FROM atlas_automation_runs WHERE automation_id=$1 AND user_id=$2 ORDER BY started_at DESC LIMIT 30",[req.params.id,req.session.user.id]);res.json({success:true,runs:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"Çalıştırma geçmişi alınamadı."});}
+});
+
+// Safe lexical search across the signed-in user's knowledge vault.
+app.get("/api/knowledge/search", requireLogin, async(req,res)=>{
+  try {const term=cleanText(req.query.q,120);if(!term)return res.json({success:true,results:[]});
+    const q=await query(`SELECT id,title,source_label,project_id,LEFT(content,1800) AS excerpt,updated_at
+      FROM atlas_knowledge_entries WHERE user_id=$1 AND (title ILIKE $2 OR content ILIKE $2 OR source_label ILIKE $2)
+      ORDER BY updated_at DESC LIMIT 30`,[req.session.user.id,`%${term}%`]);res.json({success:true,results:q.rows});
+  }catch(e){res.status(500).json({success:false,error:"Bilgi araması yapılamadı."});}
+});
+
+// Run an existing project task through its assigned specialist and persist the result.
+app.post("/api/workflows/:id/run", requireLogin, async(req,res)=>{
+  try {
+    const q=await query(`SELECT t.* FROM atlas_tasks t JOIN atlas_projects p ON p.id=t.project_id
+      WHERE t.id=$1 AND p.user_id=$2`,[req.params.id,req.session.user.id]);
+    const task=q.rows[0];if(!task)return res.status(404).json({success:false,error:"Görev bulunamadı."});
+    await query("UPDATE atlas_tasks SET status='running',updated_at=NOW() WHERE id=$1",[task.id]);
+    const agent=task.assigned_agent?(await getAgents()).find(x=>x.id===task.assigned_agent):null;
+    const output=agent?await runAgent(agent,`${task.title}\n${task.description||''}`):await providerRequest([
+      {role:"system",content:SYSTEM_PROMPT+"\nComplete the user's project task. Be specific and do not claim actions outside this response."},
+      {role:"user",content:`${task.title}\n${task.description||''}`}
+    ]);
+    const saved=await query("UPDATE atlas_tasks SET status='completed',result=$1,updated_at=NOW() WHERE id=$2 RETURNING *",[JSON.stringify({output,agent:agent?.name||null}),task.id]);
+    await recordUserUsage(req.session.user.id,Math.ceil((task.title+(task.description||'')).length/4),Math.ceil(output.length/4));
+    res.json({success:true,workflow:saved.rows[0],output});
+  } catch(e){
+    await query("UPDATE atlas_tasks SET status='failed',result=$1,updated_at=NOW() WHERE id=$2",[JSON.stringify({error:cleanText(e.message,1000)}),req.params.id]).catch(()=>{});
+    res.status(500).json({success:false,error:e.message||"Görev çalıştırılamadı."});
+  }
+});
+
 // Persist research results with source metadata.
 app.post("/api/research/reports",requireLogin,async(req,res)=>{
   try{
@@ -1719,10 +1958,186 @@ app.get("/api/research/reports",requireLogin,async(req,res)=>{
   }catch(e){res.status(500).json({success:false,error:"Raporlar alınamadı."});}
 });
 
+
+// --------------------------------------------------
+// WORKSPACE 3.1: PROMPT LIBRARY, KNOWLEDGE VAULT, NOTIFICATIONS, ANALYTICS
+// --------------------------------------------------
+app.get("/api/platform/overview", requireLogin, async (req,res)=>{
+  try {
+    const uid=req.session.user.id;
+    const [prompts,knowledge,projects,conversations,usage,notifications]=await Promise.all([
+      query("SELECT COUNT(*)::int AS count FROM atlas_prompt_templates WHERE user_id=$1",[uid]),
+      query("SELECT COUNT(*)::int AS count FROM atlas_knowledge_entries WHERE user_id=$1",[uid]),
+      query("SELECT COUNT(*)::int AS count FROM atlas_projects WHERE user_id=$1",[uid]),
+      query("SELECT COUNT(*)::int AS count FROM atlas_conversations WHERE user_id=$1",[uid]),
+      query("SELECT COALESCE(SUM(request_count),0)::int AS requests,COALESCE(SUM(input_tokens),0)::int AS input_tokens,COALESCE(SUM(output_tokens),0)::int AS output_tokens FROM atlas_usage WHERE user_id=$1 AND created_at >= NOW()-INTERVAL '30 days'",[uid]),
+      query("SELECT COUNT(*)::int AS count FROM atlas_notifications WHERE user_id=$1 AND read_at IS NULL",[uid])
+    ]);
+    res.json({success:true,overview:{prompts:prompts.rows[0].count,knowledge:knowledge.rows[0].count,projects:projects.rows[0].count,conversations:conversations.rows[0].count,unreadNotifications:notifications.rows[0].count,...usage.rows[0]}});
+  } catch(e){res.status(500).json({success:false,error:"Platform özeti alınamadı."});}
+});
+app.get("/api/analytics/usage", requireLogin, async(req,res)=>{
+  try {
+    const days=Math.min(90,Math.max(7,Number(req.query.days)||30));
+    const daily=await query(`SELECT TO_CHAR(DATE(created_at),'YYYY-MM-DD') AS day, SUM(request_count)::int AS requests, SUM(input_tokens)::int AS input_tokens, SUM(output_tokens)::int AS output_tokens FROM atlas_usage WHERE user_id=$1 AND created_at >= NOW()-($2::text||' days')::interval GROUP BY DATE(created_at) ORDER BY DATE(created_at)`,[req.session.user.id,days]);
+    const providers=await query(`SELECT COALESCE(provider,'unknown') AS provider,COALESCE(model,'unknown') AS model,SUM(request_count)::int AS requests,SUM(input_tokens+output_tokens)::int AS tokens FROM atlas_usage WHERE user_id=$1 AND created_at >= NOW()-($2::text||' days')::interval GROUP BY provider,model ORDER BY requests DESC LIMIT 20`,[req.session.user.id,days]);
+    res.json({success:true,days,daily:daily.rows,providers:providers.rows});
+  }catch(e){res.status(500).json({success:false,error:"Kullanım analizi alınamadı."});}
+});
+app.get("/api/prompts", requireLogin, async(req,res)=>{
+  try{const q=await query("SELECT * FROM atlas_prompt_templates WHERE user_id=$1 ORDER BY is_favorite DESC,updated_at DESC",[req.session.user.id]);res.json({success:true,prompts:q.rows});}
+  catch(e){res.status(500).json({success:false,error:"Prompt kütüphanesi alınamadı."});}
+});
+app.post("/api/prompts", requireLogin, async(req,res)=>{
+  try{
+    const title=cleanText(req.body.title,120),body=cleanText(req.body.body,12000),category=cleanText(req.body.category||"general",40);
+    if(!title||!body)return res.status(400).json({success:false,error:"Başlık ve prompt metni gerekli."});
+    const tags=Array.isArray(req.body.tags)?req.body.tags.slice(0,12).map(x=>cleanText(x,30)).filter(Boolean):[];
+    const q=await query("INSERT INTO atlas_prompt_templates(user_id,title,body,category,tags) VALUES($1,$2,$3,$4,$5) RETURNING *",[req.session.user.id,title,body,category,JSON.stringify(tags)]);
+    res.status(201).json({success:true,prompt:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Prompt kaydedilemedi."});}
+});
+app.put("/api/prompts/:id", requireLogin, async(req,res)=>{
+  try{
+    const q=await query("UPDATE atlas_prompt_templates SET title=COALESCE($1,title),body=COALESCE($2,body),category=COALESCE($3,category),is_favorite=COALESCE($4,is_favorite),updated_at=NOW() WHERE id=$5 AND user_id=$6 RETURNING *",[req.body.title?cleanText(req.body.title,120):null,req.body.body?cleanText(req.body.body,12000):null,req.body.category?cleanText(req.body.category,40):null,typeof req.body.isFavorite==="boolean"?req.body.isFavorite:null,req.params.id,req.session.user.id]);
+    if(!q.rows[0])return res.status(404).json({success:false,error:"Prompt bulunamadı."});res.json({success:true,prompt:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Prompt güncellenemedi."});}
+});
+app.delete("/api/prompts/:id", requireLogin, async(req,res)=>{
+  try{const q=await query("DELETE FROM atlas_prompt_templates WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);if(!q.rowCount)return res.status(404).json({success:false,error:"Prompt bulunamadı."});res.json({success:true});}
+  catch(e){res.status(500).json({success:false,error:"Prompt silinemedi."});}
+});
+app.get("/api/knowledge", requireLogin, async(req,res)=>{
+  try{const q=await query("SELECT id,project_id,title,content,source_label,tags,created_at,updated_at FROM atlas_knowledge_entries WHERE user_id=$1 ORDER BY updated_at DESC",[req.session.user.id]);res.json({success:true,entries:q.rows});}
+  catch(e){res.status(500).json({success:false,error:"Bilgi kasası alınamadı."});}
+});
+app.post("/api/knowledge", requireLogin, async(req,res)=>{
+  try{
+    const title=cleanText(req.body.title,180),content=cleanText(req.body.content,30000),source=cleanText(req.body.sourceLabel||"",180),projectId=req.body.projectId||null;
+    if(!title||!content)return res.status(400).json({success:false,error:"Başlık ve içerik gerekli."});
+    if(projectId && !(await getProject(projectId,req.session.user.id)))return res.status(404).json({success:false,error:"Proje bulunamadı."});
+    const tags=Array.isArray(req.body.tags)?req.body.tags.slice(0,15).map(x=>cleanText(x,30)).filter(Boolean):[];
+    const q=await query("INSERT INTO atlas_knowledge_entries(user_id,project_id,title,content,source_label,tags) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[req.session.user.id,projectId,title,content,source,JSON.stringify(tags)]);
+    res.status(201).json({success:true,entry:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Bilgi kaydedilemedi."});}
+});
+app.delete("/api/knowledge/:id", requireLogin, async(req,res)=>{
+  try{const q=await query("DELETE FROM atlas_knowledge_entries WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);if(!q.rowCount)return res.status(404).json({success:false,error:"Kayıt bulunamadı."});res.json({success:true});}
+  catch(e){res.status(500).json({success:false,error:"Bilgi silinemedi."});}
+});
+app.get("/api/notifications", requireLogin, async(req,res)=>{
+  try{const q=await query("SELECT * FROM atlas_notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50",[req.session.user.id]);res.json({success:true,notifications:q.rows});}
+  catch(e){res.status(500).json({success:false,error:"Bildirimler alınamadı."});}
+});
+app.post("/api/notifications/:id/read", requireLogin, async(req,res)=>{
+  try{const q=await query("UPDATE atlas_notifications SET read_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id",[req.params.id,req.session.user.id]);if(!q.rowCount)return res.status(404).json({success:false,error:"Bildirim bulunamadı."});res.json({success:true});}
+  catch(e){res.status(500).json({success:false,error:"Bildirim güncellenemedi."});}
+});
+app.get("/api/workspace/settings", requireLogin, async(req,res)=>{
+  try{const q=await query("SELECT preferences FROM atlas_workspace_settings WHERE user_id=$1",[req.session.user.id]);res.json({success:true,preferences:q.rows[0]?.preferences||{}});}
+  catch(e){res.status(500).json({success:false,error:"Ayarlar alınamadı."});}
+});
+app.put("/api/workspace/settings", requireLogin, async(req,res)=>{
+  try{const preferences=req.body.preferences&&typeof req.body.preferences==="object"&&!Array.isArray(req.body.preferences)?req.body.preferences:{};const q=await query("INSERT INTO atlas_workspace_settings(user_id,preferences) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET preferences=EXCLUDED.preferences,updated_at=NOW() RETURNING preferences",[req.session.user.id,JSON.stringify(preferences)]);res.json({success:true,preferences:q.rows[0].preferences});}
+  catch(e){res.status(500).json({success:false,error:"Ayarlar kaydedilemedi."});}
+});
+
+// --------------------------------------------------
+// ATLAS 4.1: MODEL ROUTER + PROMPT EVALUATION STUDIO
+// --------------------------------------------------
+const PROVIDER_MODELS = {
+  groq: {configured:()=>Boolean(CONFIG.groqKey), defaultModel:CONFIG.groqModel, models:[CONFIG.groqModel,"llama-3.3-70b-versatile","openai/gpt-oss-120b"]},
+  openai: {configured:()=>Boolean(CONFIG.openaiKey), defaultModel:CONFIG.openaiModel, models:[CONFIG.openaiModel,"gpt-4o-mini","gpt-4.1-mini"]},
+  gemini: {configured:()=>Boolean(CONFIG.geminiKey), defaultModel:CONFIG.geminiModel, models:[CONFIG.geminiModel,"gemini-2.0-flash","gemini-2.5-flash"]},
+  anthropic: {configured:()=>Boolean(CONFIG.anthropicKey), defaultModel:CONFIG.anthropicModel, models:[CONFIG.anthropicModel,"claude-3-5-sonnet-latest"]}
+};
+app.get("/api/models/catalog", requireLogin, (req,res)=>{
+  res.json({success:true,activeProvider:CONFIG.provider,providers:Object.entries(PROVIDER_MODELS).map(([id,p])=>({id,configured:p.configured(),defaultModel:p.defaultModel,models:[...new Set(p.models.filter(Boolean))]}))});
+});
+app.get("/api/models/profiles", requireLogin, async(req,res)=>{
+  try{const q=await query("SELECT id,name,provider,model,temperature,max_output_tokens,is_default,created_at,updated_at FROM atlas_model_profiles WHERE user_id=$1 ORDER BY is_default DESC,updated_at DESC",[req.session.user.id]);res.json({success:true,profiles:q.rows});}
+  catch(e){res.status(500).json({success:false,error:"Model profilleri alınamadı."});}
+});
+app.post("/api/models/profiles", requireLogin, async(req,res)=>{
+  try{
+    const name=cleanText(req.body.name,80),provider=cleanText(req.body.provider,20).toLowerCase(),model=cleanText(req.body.model,120);
+    if(!name||!model||!PROVIDER_MODELS[provider])return res.status(400).json({success:false,error:"Geçerli profil adı, sağlayıcı ve model gerekli."});
+    if(!PROVIDER_MODELS[provider].configured())return res.status(409).json({success:false,error:`${provider.toUpperCase()} sunucuda yapılandırılmamış. API anahtarını Railway Variables bölümüne ekle.`});
+    const temperature=Math.min(2,Math.max(0,Number(req.body.temperature??0.7)));
+    const maxTokens=Math.min(16384,Math.max(128,Math.floor(Number(req.body.maxOutputTokens??4096))));
+    const isDefault=Boolean(req.body.isDefault);
+    if(isDefault)await query("UPDATE atlas_model_profiles SET is_default=FALSE WHERE user_id=$1",[req.session.user.id]);
+    const q=await query(`INSERT INTO atlas_model_profiles(user_id,name,provider,model,temperature,max_output_tokens,is_default) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,provider,model,temperature,max_output_tokens,is_default,created_at`,[req.session.user.id,name,provider,model,temperature,maxTokens,isDefault]);
+    res.status(201).json({success:true,profile:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Model profili kaydedilemedi."});}
+});
+app.put("/api/models/profiles/:id", requireLogin, async(req,res)=>{
+  try{
+    const existing=await query("SELECT * FROM atlas_model_profiles WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);
+    if(!existing.rowCount)return res.status(404).json({success:false,error:"Model profili bulunamadı."});
+    const old=existing.rows[0],provider=cleanText(req.body.provider||old.provider,20).toLowerCase(),model=cleanText(req.body.model||old.model,120);
+    if(!PROVIDER_MODELS[provider])return res.status(400).json({success:false,error:"Geçersiz sağlayıcı."});
+    if(!PROVIDER_MODELS[provider].configured())return res.status(409).json({success:false,error:"Seçilen sağlayıcı sunucuda yapılandırılmamış."});
+    const isDefault=typeof req.body.isDefault==="boolean"?req.body.isDefault:old.is_default;
+    if(isDefault)await query("UPDATE atlas_model_profiles SET is_default=FALSE WHERE user_id=$1",[req.session.user.id]);
+    const q=await query(`UPDATE atlas_model_profiles SET name=$1,provider=$2,model=$3,temperature=$4,max_output_tokens=$5,is_default=$6,updated_at=NOW() WHERE id=$7 AND user_id=$8 RETURNING id,name,provider,model,temperature,max_output_tokens,is_default,updated_at`,[cleanText(req.body.name||old.name,80),provider,model,Math.min(2,Math.max(0,Number(req.body.temperature??old.temperature))),Math.min(16384,Math.max(128,Math.floor(Number(req.body.maxOutputTokens??old.max_output_tokens)))),isDefault,req.params.id,req.session.user.id]);
+    res.json({success:true,profile:q.rows[0]});
+  }catch(e){res.status(500).json({success:false,error:"Model profili güncellenemedi."});}
+});
+app.delete("/api/models/profiles/:id", requireLogin, async(req,res)=>{
+  try{const q=await query("DELETE FROM atlas_model_profiles WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);if(!q.rowCount)return res.status(404).json({success:false,error:"Model profili bulunamadı."});res.json({success:true});}
+  catch(e){res.status(500).json({success:false,error:"Model profili silinemedi."});}
+});
+app.get("/api/evaluations/suites",requireLogin,async(req,res)=>{
+  try{const q=await query(`SELECT s.*,COUNT(c.id)::int AS case_count FROM atlas_eval_suites s LEFT JOIN atlas_eval_cases c ON c.suite_id=s.id WHERE s.user_id=$1 GROUP BY s.id ORDER BY s.updated_at DESC`,[req.session.user.id]);res.json({success:true,suites:q.rows});}
+  catch(e){res.status(500).json({success:false,error:"Değerlendirme setleri alınamadı."});}
+});
+app.post("/api/evaluations/suites",requireLogin,async(req,res)=>{
+  try{const name=cleanText(req.body.name,120),description=cleanText(req.body.description,1000);if(!name)return res.status(400).json({success:false,error:"Set adı gerekli."});const q=await query("INSERT INTO atlas_eval_suites(user_id,name,description) VALUES($1,$2,$3) RETURNING *",[req.session.user.id,name,description]);res.status(201).json({success:true,suite:q.rows[0]});}
+  catch(e){res.status(500).json({success:false,error:"Değerlendirme seti oluşturulamadı."});}
+});
+app.get("/api/evaluations/suites/:id",requireLogin,async(req,res)=>{
+  try{const suite=await query("SELECT * FROM atlas_eval_suites WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);if(!suite.rowCount)return res.status(404).json({success:false,error:"Set bulunamadı."});const cases=await query("SELECT * FROM atlas_eval_cases WHERE suite_id=$1 ORDER BY position,created_at",[req.params.id]);res.json({success:true,suite:suite.rows[0],cases:cases.rows});}
+  catch(e){res.status(500).json({success:false,error:"Set detayları alınamadı."});}
+});
+app.post("/api/evaluations/suites/:id/cases",requireLogin,async(req,res)=>{
+  try{const suite=await query("SELECT id FROM atlas_eval_suites WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);if(!suite.rowCount)return res.status(404).json({success:false,error:"Set bulunamadı."});const input=cleanText(req.body.input,12000);if(!input)return res.status(400).json({success:false,error:"Test girdisi gerekli."});const q=await query("INSERT INTO atlas_eval_cases(suite_id,input,expected,rubric,position) VALUES($1,$2,$3,$4,$5) RETURNING *",[req.params.id,input,cleanText(req.body.expected,12000),cleanText(req.body.rubric,2000),Math.max(0,Number(req.body.position)||0)]);await query("UPDATE atlas_eval_suites SET updated_at=NOW() WHERE id=$1",[req.params.id]);res.status(201).json({success:true,testCase:q.rows[0]});}
+  catch(e){res.status(500).json({success:false,error:"Test durumu eklenemedi."});}
+});
+app.delete("/api/evaluations/cases/:caseId",requireLogin,async(req,res)=>{
+  try{const q=await query(`DELETE FROM atlas_eval_cases c USING atlas_eval_suites s WHERE c.id=$1 AND c.suite_id=s.id AND s.user_id=$2`,[req.params.caseId,req.session.user.id]);if(!q.rowCount)return res.status(404).json({success:false,error:"Test durumu bulunamadı."});res.json({success:true});}
+  catch(e){res.status(500).json({success:false,error:"Test durumu silinemedi."});}
+});
+app.post("/api/evaluations/suites/:id/run",requireLogin,requirePlanFeature(null),async(req,res)=>{
+  let runId=null;
+  try{
+    const suite=await query("SELECT * FROM atlas_eval_suites WHERE id=$1 AND user_id=$2",[req.params.id,req.session.user.id]);if(!suite.rowCount)return res.status(404).json({success:false,error:"Set bulunamadı."});
+    const cases=await query("SELECT * FROM atlas_eval_cases WHERE suite_id=$1 ORDER BY position,created_at LIMIT 20",[req.params.id]);if(!cases.rowCount)return res.status(400).json({success:false,error:"Çalıştırmak için en az bir test durumu ekle."});
+    const profileId=req.body.modelProfileId||null;let route={provider:CONFIG.provider,model:getModel()};
+    if(profileId){const p=await query("SELECT provider,model,temperature,max_output_tokens FROM atlas_model_profiles WHERE id=$1 AND user_id=$2",[profileId,req.session.user.id]);if(!p.rowCount)return res.status(404).json({success:false,error:"Model profili bulunamadı."});route={provider:p.rows[0].provider,model:p.rows[0].model,temperature:Number(p.rows[0].temperature),maxOutputTokens:Number(p.rows[0].max_output_tokens)};}
+    const keys={groq:CONFIG.groqKey,openai:CONFIG.openaiKey,gemini:CONFIG.geminiKey,anthropic:CONFIG.anthropicKey};if(!keys[route.provider])return res.status(503).json({success:false,error:"Seçilen sağlayıcı yapılandırılmamış."});
+    const started=await query("INSERT INTO atlas_eval_runs(suite_id,user_id,provider,model,status) VALUES($1,$2,$3,$4,'running') RETURNING id",[req.params.id,req.session.user.id,route.provider,route.model]);runId=started.rows[0].id;
+    const results=[];
+    for(const testCase of cases.rows){
+      const output=await providerRequest([{role:"system",content:SYSTEM_PROMPT+"\nYou are being evaluated against a test case. Follow the rubric and answer directly."},{role:"user",content:`TEST INPUT:\n${testCase.input}\n\nEXPECTED BEHAVIOR:\n${testCase.expected||"Not specified"}\n\nRUBRIC:\n${testCase.rubric||"Accuracy, relevance, clarity and instruction following."}`}],null,route);
+      results.push({caseId:testCase.id,input:testCase.input,expected:testCase.expected,output,estimatedTokens:Math.ceil((testCase.input.length+output.length)/4)});
+      await recordUserUsage(req.session.user.id,Math.ceil(testCase.input.length/4),Math.ceil(output.length/4),route.usedProvider||route.provider,route.usedModel||route.model);
+    }
+    await query("UPDATE atlas_eval_runs SET status='completed',provider=$1,model=$2,results=$3,finished_at=NOW() WHERE id=$4",[route.usedProvider||route.provider,route.usedModel||route.model,JSON.stringify(results),runId]);
+    res.json({success:true,run:{id:runId,status:"completed",provider:route.usedProvider||route.provider,model:route.usedModel||route.model,results}});
+  }catch(e){if(runId)await query("UPDATE atlas_eval_runs SET status='failed',finished_at=NOW() WHERE id=$1",[runId]).catch(()=>{});res.status(500).json({success:false,error:e.message||"Değerlendirme çalıştırılamadı."});}
+});
+app.get("/api/evaluations/runs",requireLogin,async(req,res)=>{
+  try{const q=await query("SELECT id,suite_id,provider,model,status,results,started_at,finished_at FROM atlas_eval_runs WHERE user_id=$1 ORDER BY started_at DESC LIMIT 50",[req.session.user.id]);res.json({success:true,runs:q.rows});}
+  catch(e){res.status(500).json({success:false,error:"Çalıştırma geçmişi alınamadı."});}
+});
+
 // --------------------------------------------------
 // FRONTEND
 // --------------------------------------------------
 
+app.use("/vendor", express.static(path.join(__dirname, "vendor"), { fallthrough: false, maxAge: "7d", immutable: true }));
+app.get("/ide.js", (req,res) => res.sendFile(path.join(__dirname,"ide.js")));
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
@@ -1738,6 +2153,12 @@ app.get("/style.css", (req, res) => {
 app.get("/atlas-ui.js", (req, res) => {
   res.sendFile(path.join(__dirname, "atlas-ui.js"));
 });
+
+app.get("/billing.js", (req,res) => res.sendFile(path.join(__dirname,"billing.js")));
+app.get("/workspace.js", (req,res) => res.sendFile(path.join(__dirname,"workspace.js")));
+app.get("/automation.js", (req,res) => res.sendFile(path.join(__dirname,"automation.js")));
+app.get("/developer.js", (req,res) => res.sendFile(path.join(__dirname,"developer.js")));
+app.get("/platform.js", (req,res) => res.sendFile(path.join(__dirname,"platform.js")));
 
 // --------------------------------------------------
 // ERROR HANDLING
@@ -1771,7 +2192,7 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log("--------------------------------");
-      console.log("ATLAS AI 2.0");
+      console.log("ATLAS AI 4.0");
       console.log("Database: CONNECTED");
       console.log("Provider:", CONFIG.provider);
       console.log("Model:", getModel());

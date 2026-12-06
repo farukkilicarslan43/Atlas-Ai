@@ -1,6 +1,6 @@
 
 /**
- * ATLAS AI 2.0
+ * ATLAS AI 3.0
  * PostgreSQL Database Connection
  */
 
@@ -15,7 +15,7 @@ const pool = new Pool({
   max: 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
-  application_name: "ATLAS AI 2.0"
+  application_name: "ATLAS AI 3.0"
 });
 
 pool.on("connect", () => {

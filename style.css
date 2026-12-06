@@ -305,3 +305,163 @@ main{min-width:0}.view{max-width:1450px;padding:30px clamp(18px,4vw,58px) 48px;m
 @media(max-width:390px){.brand small{display:none}.right{gap:5px}.quickGrid{grid-template-columns:1fr}.metricCard span{font-size:10px}}
 
 .googleAuth.isUnavailable{opacity:.62;filter:saturate(.55)}.googleAuth.isUnavailable:hover{filter:saturate(.55)}
+
+/* ATLAS 3.0 — Professional Intelligence Workspace */
+:root{
+  --atlas-bg:#070b13;
+  --atlas-panel:#0e1624;
+  --atlas-panel-raised:#121d2d;
+  --atlas-border:rgba(164,184,216,.14);
+  --atlas-text:#edf3ff;
+  --atlas-muted:#8c9bb4;
+  --atlas-violet:#8b82ff;
+  --atlas-blue:#5c91f5;
+  --atlas-cyan:#62d4df;
+}
+html{background:var(--atlas-bg);scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(900px 520px at 72% -15%,rgba(83,100,198,.17),transparent 65%),
+    radial-gradient(650px 420px at 5% 70%,rgba(36,116,150,.08),transparent 70%),
+    var(--atlas-bg);
+  color:var(--atlas-text);
+}
+header{
+  height:68px;padding:0 clamp(16px,3vw,38px);
+  background:rgba(7,11,19,.88);border-bottom:1px solid var(--atlas-border);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+}
+.brand{gap:13px}.logo{
+  width:38px;height:38px;border-radius:12px;
+  background:linear-gradient(145deg,#b0a4ff 0%,#7168ed 48%,#3a9ebd 100%);
+  box-shadow:0 7px 28px rgba(111,103,237,.28);
+}
+.brand b{font-size:14px;letter-spacing:4px}.brand small{color:#8090aa;font-size:8px;letter-spacing:1.65px}
+.right{gap:9px}.pill{background:#111d2d;border-color:var(--atlas-border);color:#aebdd3}
+.accountShortcut,#lang{background:#111d2d;border:1px solid var(--atlas-border);color:#dce7f8;border-radius:9px}
+.layout{grid-template-columns:258px minmax(0,1fr);max-width:1920px;min-height:calc(100vh - 68px)}
+aside{
+  top:68px;height:calc(100vh - 68px);padding:22px 15px;
+  background:rgba(9,15,25,.82);border-right:1px solid var(--atlas-border);
+  backdrop-filter:blur(18px);
+}
+.label{color:#71829d;font-size:9px;font-weight:750;letter-spacing:1.8px;margin:18px 11px 9px}
+.nav{padding:11px 13px;margin:2px 0;border:1px solid transparent;border-radius:10px;color:#9eacc2;font-size:12px;font-weight:560;letter-spacing:.01em}
+.nav:hover{background:rgba(39,55,79,.55);color:#f0f5ff;border-color:rgba(164,184,216,.08)}
+.nav.active{background:linear-gradient(100deg,rgba(139,130,255,.19),rgba(75,151,195,.07));border-color:rgba(148,139,255,.2);color:#f0edff;box-shadow:inset 2px 0 #9c91ff}
+.sidebarFoot{margin:30px 10px 8px;padding-top:16px;border-top:1px solid var(--atlas-border);color:#9b91ff}
+main{min-width:0}.view{max-width:1500px;padding:30px clamp(18px,4vw,62px) 48px;min-height:calc(100vh - 68px)}
+.eyebrow{color:#a69cff;font-size:9px;font-weight:750;letter-spacing:2.2px}
+.dashboardWelcome{padding:34px 0 24px}.dashboardWelcome h1{font-size:clamp(34px,4vw,53px);font-weight:720;letter-spacing:-2.5px;line-height:1.08}.dashboardWelcome h1 span{color:#9c91ff}
+.dashboardWelcome p,.pageHead p{color:#92a1b9;font-size:13px;line-height:1.7}
+.liveStatus{background:#101c2b;border-color:var(--atlas-border);color:#a9b9cf}
+.metricGrid{gap:13px;margin:15px 0 21px}.metricCard,.panel,.studioForm,.studioRun,.studioStat,.agentCard{
+  background:linear-gradient(145deg,rgba(18,29,45,.96),rgba(12,21,34,.98));
+  border:1px solid var(--atlas-border);border-radius:16px;box-shadow:0 12px 35px rgba(0,0,0,.14);
+}
+.metricCard{padding:19px}.metricCard small{color:#8798b3;font-size:9px;letter-spacing:1.5px}.metricCard b{font-size:27px;letter-spacing:-.8px}.metricCard span{color:#91a1b9;font-size:10px}
+.dashboardGrid{gap:14px}.panel{padding:20px;margin-bottom:15px}.panelTitle{margin-bottom:15px}.panelTitle h3,.panel h3{color:#e9f0fc;font-size:14px;font-weight:650}
+.quickGrid{gap:10px}.quickGrid button{
+  min-height:108px;padding:15px;background:rgba(25,40,61,.64);
+  border:1px solid rgba(164,184,216,.12);border-radius:13px;color:#edf3ff;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.quickGrid button:hover{transform:translateY(-2px);background:#1a2a41;border-color:rgba(145,132,255,.45)}
+.quickGrid button>b{color:#a99fff;font-size:21px}.quickGrid strong{font-size:12px}.quickGrid small{color:#91a2bb;font-size:10px}
+.moduleChips{gap:7px}.moduleChips span{background:#152338;border-color:var(--atlas-border);color:#c4d0e3}
+.pageHead{margin:22px 0 20px}.pageHead h2{font-size:clamp(26px,3vw,35px);letter-spacing:-1.2px;font-weight:700}
+.pageHead button,.panel button,.subtleBtn{border:1px solid var(--atlas-border);background:#1a2a40;color:#e0eafa;border-radius:9px;padding:9px 13px;font-size:11px}
+.view input,.view textarea,.view select,.panel input,.studioForm input,.studioForm textarea,.studioRun textarea{
+  background:#091321;color:#eaf1ff;border:1px solid rgba(164,184,216,.18);border-radius:10px;padding:12px;font-size:12px;
+}
+.view input:focus,.view textarea:focus,.view select:focus,.panel input:focus,.studioForm input:focus,.studioForm textarea:focus,.studioRun textarea:focus{
+  outline:0;border-color:rgba(151,139,255,.75);box-shadow:0 0 0 3px rgba(139,130,255,.12)
+}
+.view textarea{line-height:1.65}.editor,.apiCode{background:#07101d!important;border-color:var(--atlas-border)!important;border-radius:12px!important}
+#send,.primaryBtn,#saveFile,#doSearch,#checkCode,.pageHead button.primaryBtn{
+  background:linear-gradient(105deg,#7769e8,#477fd4)!important;color:#fff!important;
+  border:1px solid rgba(195,190,255,.22)!important;border-radius:10px;
+  box-shadow:0 7px 22px rgba(91,91,210,.2);font-weight:700;
+}
+button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #a69cff;outline-offset:3px}
+/* Chat workspace */
+#chat{max-width:1120px;width:100%;margin:0 auto;padding-top:22px}
+#chat .hero{padding:clamp(30px,7vh,76px) 12px 30px;margin:0 auto 12px;max-width:850px}
+#chat .orb{width:58px;height:58px;border-radius:18px;margin-bottom:22px;background:linear-gradient(145deg,#9c91ff,#5c80e8 58%,#48b7c9);box-shadow:0 10px 42px rgba(109,112,230,.25)}
+#chat .hero h1{font-size:clamp(36px,5vw,58px);font-weight:730;letter-spacing:-2.8px;line-height:1.05;margin:14px 0}
+#chat .hero h1 em{background:linear-gradient(100deg,#b5aaff,#72cce2);background-clip:text;-webkit-background-clip:text;color:transparent}
+#chat .hero p{font-size:14px;color:#9aaac1}
+#chat .chips{gap:8px;margin-top:24px}
+#chat .chips button{padding:10px 13px;background:#111e30;border:1px solid var(--atlas-border);border-radius:11px;color:#c5d2e6;font-size:10px}
+#chat .chips button:hover{border-color:rgba(151,139,255,.5);background:#182840}
+#messages{width:100%;max-width:900px;margin:0 auto;min-height:160px;max-height:calc(100vh - 330px);overflow-y:auto;padding:20px 8px 26px;scrollbar-width:thin;scrollbar-color:#33445d transparent}
+.msg{max-width:100%;padding:17px 19px;margin:0 0 14px;border-radius:15px;background:#111e30;border:1px solid var(--atlas-border);font-size:13px;line-height:1.8;color:#dce7f6;box-shadow:0 8px 25px rgba(0,0,0,.1)}
+.msg.user{margin-left:auto;max-width:min(82%,720px);background:linear-gradient(145deg,#242849,#1a2941);border-color:rgba(139,130,255,.24)}
+.msg .tag{color:#a99fff;font-size:9px;font-weight:750;letter-spacing:1.5px;margin-bottom:9px}
+.composer{position:sticky;bottom:10px;max-width:900px;width:100%;margin:10px auto 0;padding:13px 15px;background:rgba(12,21,35,.96);border:1px solid rgba(151,139,255,.28);border-radius:17px;box-shadow:0 20px 55px rgba(0,0,0,.32);backdrop-filter:blur(20px)}
+.composer:focus-within{border-color:rgba(151,139,255,.68);box-shadow:0 0 0 3px rgba(139,130,255,.09),0 20px 55px rgba(0,0,0,.3)}
+.composer textarea{min-height:66px;padding:9px 5px;color:#eff4ff;font-size:14px;line-height:1.6}
+.composer textarea::placeholder{color:#71819b}.composeBottom{padding-top:9px;border-top:1px solid rgba(164,184,216,.09)}
+.composeBottom>div{gap:13px}.tool{font-size:11px;color:#a9b8ce}.composeBottom select{background:#142238;border-color:var(--atlas-border);color:#cbd8ea}
+#send{padding:10px 16px;font-size:11px}.hint{max-width:900px;margin:0 auto;color:#71819a;font-size:9px;padding:10px}
+/* Studio and utility surfaces */
+.studioStats{gap:12px}.studioStat{padding:16px}.studioStat b{color:#aaa0ff}.studioGrid{gap:13px}.agentCard{padding:18px}.agentCard h3{font-size:14px}.agentCard p{color:#9aaac1;font-size:11px;line-height:1.7}
+.studioForm,.studioRun{padding:20px}.agentCheck{background:#15243a;border-color:var(--atlas-border);border-radius:10px}
+.simpleRow,.keyRow,.endpoint{border-color:var(--atlas-border)}.simpleRow strong{color:#e9f1ff}.simpleRow small{color:#91a2ba}
+.authenticated{border-color:rgba(74,207,161,.34)}
+@media(max-width:1000px){.layout{grid-template-columns:225px minmax(0,1fr)}.view{padding-left:24px;padding-right:24px}}
+@media(max-width:760px){
+  header{height:64px;padding:0 12px}.layout{display:block}
+  .view{padding:17px 13px 27px;min-height:calc(100vh - 64px)}
+  aside{top:64px;height:calc(100dvh - 64px);padding:17px 14px;background:rgba(7,12,22,.985);backdrop-filter:blur(22px)}
+  aside#atlasSidebar{display:none;position:fixed;z-index:60;left:0;bottom:0;width:min(300px,88vw);overflow-y:auto;border-right:1px solid var(--atlas-border);box-shadow:24px 0 70px rgba(0,0,0,.55)}
+  aside#atlasSidebar.menuOpen{display:block}.sideTop{position:sticky;top:0;background:rgba(7,12,22,.98);padding:5px 0 10px;z-index:2}
+  #closeMenu{border:1px solid var(--atlas-border);background:#17243a;color:#eaf1ff;border-radius:8px;padding:7px 10px}
+  .dashboardWelcome{padding-top:23px;align-items:flex-start;flex-direction:column}.metricGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .metricCard{padding:14px;border-radius:13px}.metricCard b{font-size:22px}.dashboardGrid,.projectGrid{grid-template-columns:1fr}
+  .quickGrid{grid-template-columns:1fr 1fr}.quickGrid button{min-height:102px;padding:12px}
+  .panel{padding:15px;border-radius:14px}.pageHead{align-items:flex-start;gap:10px}.pageHead h2{font-size:25px}
+  #chat{padding:10px 12px 22px}#chat .hero{padding:42px 4px 25px}#chat .hero h1{font-size:clamp(34px,10vw,46px);letter-spacing:-1.8px}
+  #chat .chips{justify-content:flex-start}#chat .chips button{font-size:9px;padding:9px 10px}
+  #messages{max-height:calc(100dvh - 300px);padding:12px 0 18px}.msg{padding:14px;border-radius:13px;font-size:12px}.msg.user{max-width:92%}
+  .composer{position:sticky;bottom:6px;padding:11px;border-radius:14px}.composer textarea{font-size:13px;min-height:58px}
+  .composeBottom{align-items:flex-end}.composeBottom>div{gap:8px}.tool{font-size:10px}.hint{font-size:8px}
+  .studioGrid{grid-template-columns:1fr}.studioStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.studioStat{padding:11px}.studioStat b{font-size:18px}
+  .agentChecks{grid-template-columns:1fr}.apiAuthGrid{grid-template-columns:1fr}.authActions{align-items:stretch}.authActions>*{flex:1;text-align:center;justify-content:center}
+}
+@media(max-width:390px){.brand small{display:none}.right{gap:5px}.quickGrid{grid-template-columns:1fr}.metricCard span{font-size:9px}.accountShortcut{padding:7px 9px}.pill{max-width:105px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* ATLAS AI 3.0 · Membership workspace */
+.billingHead{align-items:center}.currentPlan{display:grid;gap:3px;min-width:150px;padding:13px 17px;border:1px solid rgba(157,145,255,.25);border-radius:13px;background:linear-gradient(135deg,rgba(114,103,221,.18),rgba(40,145,170,.09))}.currentPlan small,.billingUsage small{font-size:9px;letter-spacing:1.4px;color:#95a5bd}.currentPlan strong{font-size:19px;color:#c5bbff}.currentPlan span{font-size:10px;color:#8fcdb9}.billingUsage{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:25px}.billingUsage>div:first-child{display:grid;gap:5px}.billingUsage b{font-size:23px}.billingUsage span{font-size:11px;color:#94a5bd}.usageTrack{height:9px;border-radius:99px;background:#07111e;overflow:hidden}.usageTrack i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8174ed,#52c3d2);transition:width .3s}.planGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:16px 0}.planCard{display:flex;flex-direction:column;min-width:0;padding:20px;border-radius:16px;border:1px solid rgba(158,179,209,.14);background:linear-gradient(155deg,#142238,#0d1727);box-shadow:0 12px 35px rgba(0,0,0,.16)}.planCard.featured{border-color:rgba(155,143,255,.58);box-shadow:0 0 0 1px rgba(155,143,255,.12),0 18px 45px rgba(58,54,130,.18)}.planCard.selected{border-color:rgba(87,205,166,.45)}.planTop{display:flex;justify-content:space-between;align-items:center;color:#c4d1e5;font-size:13px;font-weight:750}.planTop b{font-size:8px;letter-spacing:1px;color:#c4baff;background:#6559bc33;padding:5px 7px;border-radius:6px}.planCard h3{font-size:25px;letter-spacing:-.8px;margin:18px 0 5px;color:#f0f4ff}.planDescription{min-height:34px;color:#91a2ba;font-size:10px;line-height:1.5}.planCard ul{list-style:none;padding:12px 0;margin:10px 0 20px;border-top:1px solid rgba(157,178,208,.12);flex:1}.planCard li{position:relative;padding:7px 0 7px 17px;color:#c0cde0;font-size:10px;line-height:1.4}.planCard li:before{content:'✓';position:absolute;left:0;color:#79cfb0}.planCard button{width:100%;padding:11px;border-radius:9px;border:1px solid rgba(153,142,255,.25);background:#5149a8;color:white;font-size:10px;font-weight:750}.planCard button:disabled{background:#172b35;border-color:rgba(91,201,164,.25);color:#8ed2b9;cursor:default}.billingNotice p{font-size:11px;line-height:1.7;color:#93a4bb}.billingRequest{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(160,180,210,.1);font-size:11px}.billingRequest span{color:#b8adff}.billingRequest small{margin-left:auto;color:#8798b1}@media(max-width:1100px){.planGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.billingUsage{grid-template-columns:1fr;gap:15px}.planGrid{grid-template-columns:1fr}.billingHead{align-items:flex-start;flex-direction:column}.billingRequest{flex-wrap:wrap}.billingRequest small{margin-left:0;width:100%}}
+
+/* ATLAS 3.1 workspace modules */
+.workspaceSplit{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:15px;align-items:start}.workspaceSplit .panel{min-width:0}.workspaceSplit label{display:block;margin:12px 0 6px;color:#91a4bd;font-size:10px;font-weight:700;letter-spacing:.4px}.workspaceSplit textarea{width:100%;resize:vertical}.workspaceList{display:grid;gap:10px}.workspaceItem{padding:14px;border:1px solid rgba(155,177,207,.13);border-radius:12px;background:rgba(15,29,47,.72);min-width:0}.workspaceItemHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.workspaceItem h4{margin:0 0 5px;color:#e8efff;font-size:13px}.workspaceItem p{margin:7px 0;color:#9eafc6;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.workspaceItem small{color:#7e91ac;font-size:9px}.workspaceItemActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.workspaceItemActions button,.analyticsActions button{padding:7px 10px;border:1px solid rgba(148,169,200,.18);border-radius:8px;background:#172943;color:#cbd8ed;font-size:10px}.workspaceItemActions button.danger{color:#ff9a9a}.inlineFilter{max-width:170px;padding:8px 10px!important;font-size:10px!important}.formMessage{display:block;min-height:18px;margin-top:9px;color:#8ed2b9}.analyticsActions{display:flex;gap:8px}.analyticsActions select{width:auto;min-width:115px}.barChart{display:flex;align-items:end;gap:8px;min-height:190px;padding:18px 4px 4px;overflow-x:auto}.barColumn{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px;min-width:25px;flex:1;height:160px}.barColumn i{display:block;width:min(100%,24px);min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#8d83f5,#45b8c7)}.barColumn small{font-size:8px;color:#8498b3;white-space:nowrap;transform:rotate(-35deg);transform-origin:top center}.barColumn b{font-size:9px;color:#cbd8ed}.analyticsModel{display:grid;grid-template-columns:1fr auto;gap:4px;padding:12px 0;border-bottom:1px solid rgba(150,170,200,.1)}.analyticsModel strong{font-size:11px;color:#dce7f8}.analyticsModel span{font-size:10px;color:#a99fff}.analyticsModel small{grid-column:1/-1;color:#8396b1;font-size:9px}@media(max-width:850px){.workspaceSplit{grid-template-columns:1fr}}@media(max-width:600px){.analyticsActions{width:100%}.pageHead:has(.analyticsActions){align-items:stretch;flex-direction:column}.inlineFilter{max-width:120px}}
+
+/* ATLAS 3.2 · Hands-free voice conversation */
+.voiceStatus{display:inline-flex;align-items:center;min-height:30px;padding:6px 10px;border:1px solid rgba(135,160,198,.18);border-radius:9px;color:#9aacc4;font-size:10px;background:rgba(12,24,40,.72)}
+#voice[aria-pressed="true"]{background:rgba(178,73,91,.18);border-color:rgba(255,117,140,.42);color:#ffb2bf}
+@media(max-width:760px){.voiceStatus{width:100%;font-size:9px}}
+
+/* ATLAS 4.0 module catalogue and automation workspace */
+.moduleCatalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.moduleCatalog .workspaceItem{min-width:0;background:linear-gradient(145deg,rgba(22,31,53,.92),rgba(11,17,31,.96));border:1px solid rgba(135,157,205,.17);border-radius:16px;padding:18px}
+.moduleCatalog .workspaceItem h4{font-size:15px;margin:0 0 6px;color:#f0f3ff}
+.moduleCatalog .workspaceItem p{color:#aab6d0;line-height:1.55;min-height:44px}
+.moduleCatalog .workspaceItemActions button{background:rgba(125,111,255,.14);border:1px solid rgba(145,132,255,.3);color:#dcd8ff;border-radius:9px;padding:9px 12px}
+#automationOutput{white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;line-height:1.6}
+@media(max-width:700px){.moduleCatalog{grid-template-columns:1fr}}
+#playgroundOutput{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
+
+
+/* ATLAS 4.1 Control Plane */
+.providerCard b{font-size:15px!important}.providerReady{color:#63dfb0!important}.providerMissing{color:#f4b86a!important}.workspaceItem{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid rgba(148,163,184,.13)}.workspaceItem:last-child{border-bottom:0}.workspaceItem>div:first-child{min-width:0;display:grid;gap:5px}.workspaceItem strong{font-size:14px;overflow-wrap:anywhere}.workspaceItem small{color:var(--muted,#94a3b8);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.workspaceItemActions{display:flex;gap:7px;flex-wrap:wrap}.workspaceItem button,.workspaceItemActions button{white-space:nowrap;padding:8px 11px;border:1px solid rgba(148,163,184,.22);border-radius:9px;background:rgba(148,163,184,.08);color:inherit;cursor:pointer}.checkLine{display:flex!important;align-items:center;gap:9px;margin:12px 0}.checkLine input{width:auto!important}.evalResult{padding:16px 0;border-bottom:1px solid rgba(148,163,184,.16)}.evalResult h4{margin:0 0 8px}.evalResult p{font-size:13px;color:var(--muted,#94a3b8);white-space:pre-wrap}.evalResult pre{white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(5,10,20,.65);padding:14px;border-radius:10px;max-height:420px;overflow:auto;font:13px/1.6 ui-monospace,SFMono-Regular,monospace}.formMessage{display:block;min-height:20px;margin-top:9px;color:#8fd8bf}.providerCard{min-width:0}.providerCard span{overflow-wrap:anywhere}#chatModelProfile{max-width:210px;min-width:160px}@media(max-width:720px){.workspaceSplit{grid-template-columns:1fr}.workspaceItem{align-items:flex-start;flex-direction:column}.workspaceItemActions{width:100%}.workspaceItemActions button{flex:1}#chatModelProfile{max-width:100%;width:100%}}
+
+@font-face{font-family:AtlasSans;src:url('/vendor/fonts/noto/NotoSans-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:AtlasSans;src:url('/vendor/fonts/noto/NotoSans-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:AtlasMono;src:url('/vendor/fonts/noto/NotoMono-Regular.ttf') format('truetype');font-display:swap}
+body{font-family:AtlasSans,Inter,system-ui,sans-serif}.editor,.apiCode,pre,code,.CodeMirror{font-family:AtlasMono,ui-monospace,monospace}.CodeMirror{font-size:13px;line-height:1.65;border:1px solid rgba(148,163,184,.2);border-radius:12px}.CodeMirror-gutters{border-right:1px solid rgba(148,163,184,.14)}
+@font-face{font-family:AtlasSans;src:url('/vendor/fonts/noto/NotoSans-Italic.ttf') format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:AtlasSans;src:url('/vendor/fonts/noto/NotoSans-BoldItalic.ttf') format('truetype');font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:AtlasMono;src:url('/vendor/fonts/noto/NotoSansMono-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
