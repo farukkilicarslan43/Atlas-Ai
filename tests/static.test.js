@@ -464,12 +464,17 @@ test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing 
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(root, "atlas-8.css"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.ok(html.includes("/atlas-8.css?v=8.0.0"));
+  assert.ok(html.includes("/atlas-8.css?v=8.1.0"));
+  assert.ok(html.includes('id="commandPalette"'));
+  assert.ok(html.includes('id="commandSearch"'));
+  assert.ok(!html.includes('id="lang"'));
   for (const id of ["dashRecent", "dashProvider", "messages", "prompt", "send", "studio", "modelrouter", "workflows", "automations", "apicenter", "settings"])
     assert.ok(html.includes('id="' + id + '"'), "Missing preserved UI element: " + id);
   assert.ok(css.includes("--v8-accent:#c5f36b"));
   assert.ok(css.includes("#chat .composer"));
   assert.ok(css.includes(".studioGrid"));
   assert.ok(css.includes("@media(max-width:760px)"));
+  assert.ok(css.includes(".commandPalette"));
+  assert.ok(css.includes(".navGroup.collapsed"));
   assert.ok(server.includes('app.get("/atlas-8.css"'));
 });
