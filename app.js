@@ -105,7 +105,8 @@ async function streamChat(message, waitNode, onChunk = null) {
     body: JSON.stringify({
       message,
       modelProfileId: $("#chatModelProfile")?.value || null,
-      projectId: currentProject?.id || null
+      projectId: currentProject?.id || null,
+      includeGmail: $("#useGmail")?.checked === true
     })
   });
 
@@ -181,6 +182,7 @@ async function sendMessage() {
   form.append("message", message);
   form.append("agentMode", $("#mode")?.value === "team" ? "true" : "false");
   form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
+  form.append("includeGmail", $("#useGmail")?.checked ? "true" : "false");
   if ($("#chatModelProfile")?.value) form.append("modelProfileId", $("#chatModelProfile").value);
 
   if (file) form.append("file", file);
