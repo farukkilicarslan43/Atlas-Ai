@@ -438,27 +438,73 @@ async function providerRequestSingle(messages, image = null, providerOverride = 
 }
 
 
-// Ordered fallback across configured providers. This does not bypass provider quotas.
+// Provider routing with automatic failover across every configured integration.
+// Upstream provider quotas and billing still apply; this only selects another configured route.
+function getProviderModel(provider) {
+  return {
+    groq: CONFIG.groqModel,
+    openai: CONFIG.openaiModel,
+    gemini: CONFIG.geminiModel,
+    anthropic: CONFIG.anthropicModel
+  }[provider] || "unknown";
+}
+
+function getAvailableProviderOrder(preferredProvider = null) {
+  const available = {
+    groq: Boolean(CONFIG.groqKey),
+    openai: Boolean(CONFIG.openaiKey),
+    gemini: Boolean(CONFIG.geminiKey),
+    anthropic: Boolean(CONFIG.anthropicKey)
+  };
+  const configuredFallbacks = String(process.env.ATLAS_PROVIDER_FALLBACKS || "")
+    .split(",")
+    .map(value => value.trim().toLowerCase())
+    .filter((value, index, values) =>
+      ["groq", "openai", "gemini", "anthropic"].includes(value) &&
+      values.indexOf(value) === index
+    );
+  const automaticOrder = ["groq", "openai", "gemini", "anthropic"];
+  const requestedOrder = configuredFallbacks.length
+    ? configuredFallbacks
+    : automaticOrder;
+  return [preferredProvider, CONFIG.provider, ...requestedOrder]
+    .filter((name, index, values) =>
+      name && available[name] && values.indexOf(name) === index
+    );
+}
+
 async function providerRequest(messages, image = null, routeOptions = {}) {
-  const configured = String(process.env.ATLAS_PROVIDER_FALLBACKS || CONFIG.provider)
-    .split(",").map(x => x.trim().toLowerCase())
-    .filter((x, i, a) => ["groq", "openai", "gemini", "anthropic"].includes(x) && a.indexOf(x) === i);
-  const preferred = [routeOptions.provider, CONFIG.provider, ...configured].filter(Boolean);
-  const order = preferred.filter((x, i, a) => a.indexOf(x) === i);
+  const order = getAvailableProviderOrder(routeOptions.provider);
+  if (!order.length) {
+    throw new Error("ATLAS için etkin bir AI bağlantısı yapılandırılmamış.");
+  }
+
   const failures = [];
   for (const name of order) {
     try {
-      const answer = await providerRequestSingle(messages, image, name, name === routeOptions.provider ? routeOptions.model : null, routeOptions);
+      const isSelectedProfile = name === routeOptions.provider;
+      const answer = await providerRequestSingle(
+        messages,
+        image,
+        name,
+        isSelectedProfile ? routeOptions.model : null,
+        routeOptions
+      );
       routeOptions.usedProvider = name;
-      routeOptions.usedModel = name === routeOptions.provider && routeOptions.model ? routeOptions.model : (PROVIDER_MODELS?.[name]?.defaultModel || getModel());
+      routeOptions.usedModel = isSelectedProfile && routeOptions.model
+        ? routeOptions.model
+        : getProviderModel(name);
       return answer;
     } catch (err) {
-      failures.push(`${name}: ${String(err.message || "provider error").slice(0, 180)}`);
+      const reason = String(err?.message || "provider error").slice(0, 240);
+      failures.push({ provider: name, reason });
+      console.warn("[ATLAS routing] Provider attempt failed:", name, reason);
     }
   }
-  throw new Error("Yapılandırılmış AI sağlayıcılarının tümü başarısız: " + failures.join(" | "));
-}
 
+  // Keep infrastructure details in server logs; never expose upstream brand names to end users.
+  throw new Error("ATLAS şu anda yanıt üretemiyor. Bağlantılarını ve servis durumunu kontrol edip tekrar dene.");
+}
 
 // True upstream SSE streaming for Groq/OpenAI. Other providers return an explicit
 // unsupported-stream error rather than pretending buffered output is streaming.
