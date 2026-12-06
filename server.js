@@ -791,7 +791,7 @@ app.get("/api/integrations/google/callback", async (req,res) => {
     await query(`INSERT INTO atlas_google_connections(user_id,email,refresh_token_encrypted,scopes,connected_at,updated_at)
       VALUES($1,$2,$3,$4,NOW(),NOW())
       ON CONFLICT(user_id) DO UPDATE SET email=EXCLUDED.email,refresh_token_encrypted=EXCLUDED.refresh_token_encrypted,scopes=EXCLUDED.scopes,connected_at=NOW(),updated_at=NOW()`,
-      [req.session.user.id,String(profile.email).toLowerCase(),encrypted,["openid","email","profile",GOOGLE_GMAIL_SCOPE]]);
+      [req.session.user.id,String(profile.email).toLowerCase(),encrypted,JSON.stringify(["openid","email","profile",GOOGLE_GMAIL_SCOPE])]);
     res.redirect("/?gmail=connected");
   } catch(e) { console.error("GMAIL OAUTH:",e.message); res.redirect("/?gmailError=connect_failed"); }
 });
