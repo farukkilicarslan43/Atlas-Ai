@@ -333,6 +333,7 @@ test("ATLAS 5.0 public status hides upstream provider brands", () => {
   assert.doesNotMatch(status, /provider: CONFIG\.provider|model: getModel\(\)/);
   assert.match(status, /engine: "ATLAS Core"/);
   assert.match(app, /ATLAS · Çevrimiçi/);
+  assert.match(app, /data\.status === "online" && data\.engine === "ATLAS Core"/);
   assert.match(ui, /ATLAS Core/);
 });
 
