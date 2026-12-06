@@ -4,10 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080d18">\n  <meta name="application-name" content="ATLAS AI 5.0">
+  <meta name="theme-color" content="#0b1018">
+  <meta name="application-name" content="ATLAS AI 6.0">
   <meta name="description" content="ATLAS AI Advanced Multi-Agent Command Center">
-  <title>ATLAS AI · Unified Intelligence Platform</title>
+  <title>ATLAS AI · Intelligence Workspace</title>
   <link rel="stylesheet" href="/style.css?v=5.0.2">
+  <link rel="stylesheet" href="/atlas-6.css?v=6.0.1">
   <link rel="stylesheet" href="/vendor/codemirror/lib/codemirror.css">
   <link rel="stylesheet" href="/vendor/codemirror/theme/dracula.css">
 </head>
@@ -16,14 +18,14 @@
 <header>
   <button id="openMenu" class="mobileOnly menuToggle" type="button" aria-label="Menüyü aç">☰</button>
   <div class="brand">
-    <div class="logo">A</div>
+    <div class="logo"><span>A</span><i></i></div>
     <div>
       <b>ATLAS</b>
-      <small>ADVANCED INTELLIGENCE PLATFORM</small>
+      <small>INTELLIGENCE WORKSPACE</small>
     </div>
   </div>
   <div class="right">
-    <span id="connection" class="pill">Bağlantı kontrol ediliyor</span><button class="accountShortcut" data-go="apicenter" type="button">Hesap</button>
+    <span class="topbarProduct">PERSONAL WORKSPACE</span><span id="connection" class="pill"><i></i> Bağlantı kontrol ediliyor</span><button class="accountShortcut" data-go="apicenter" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Hesap</span></button>
     <button id="lang" type="button">TR</button>
   </div>
 </header>
@@ -31,33 +33,33 @@
 <div class="layout">
   <aside id="atlasSidebar">
     <div class="sideTop"><div class="label">WORKSPACE</div><button id="closeMenu" class="mobileOnly" type="button" aria-label="Menüyü kapat">✕</button></div>
-    <button class="nav active" data-tab="dashboard">⌂　Genel Bakış</button>
-    <button class="nav" data-tab="chat">◈　AI Komuta Merkezi</button>
-    <button class="nav" data-tab="conversations">▤　Sohbet Geçmişi</button>
-    <button class="nav" data-tab="prompts">✎　Prompt Kütüphanesi</button>
-    <button class="nav" data-tab="knowledge">▧　Bilgi Kasası</button>
-    <button class="nav" data-tab="billing">✦　Abonelik & Planlar</button>
+    <button class="nav active" data-tab="dashboard"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Genel Bakış</span></button>
+    <button class="nav" data-tab="chat"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg><span>AI Komuta Merkezi</span></button>
+    <button class="nav" data-tab="conversations"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 10h8M8 14h5"/></svg><span>Sohbet Geçmişi</span></button>
+    <button class="nav" data-tab="prompts"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Prompt Kütüphanesi</span></button>
+    <button class="nav" data-tab="knowledge"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg><span>Bilgi Kasası</span></button>
+    <button class="nav" data-tab="billing"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Abonelik & Planlar</span></button>
     <div class="label gap">BUILD & AUTOMATE</div>
-    <button class="nav" data-tab="studio">✧　AI Studio / Ajanlar</button>
-    <button class="nav" data-tab="modelrouter">◈　Model Yönlendirici</button>
-    <button class="nav" data-tab="evaluations">▤　Prompt Değerlendirme</button>
-    <button class="nav" data-tab="teams">◉　Ajan Ekipleri</button>
-    <button class="nav" data-tab="workflows">⌘　İş Akışları</button>
-    <button class="nav" data-tab="automations">⚡　Otomasyon Stüdyosu</button>
-    <button class="nav" data-tab="marketplace">▦　Ajan Marketi</button>
-    <button class="nav" data-tab="projects">▣　Projeler</button>
-    <button class="nav" data-tab="memory">◌　Proje Hafızası</button>
+    <button class="nav" data-tab="studio"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z"/></svg><span>AI Studio / Ajanlar</span></button>
+    <button class="nav" data-tab="modelrouter"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h4a5 5 0 0 1 5 5v4"/></svg><span>Model Yönlendirici</span></button>
+    <button class="nav" data-tab="evaluations"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-5.5 9.2A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-2.8L14 10V3"/><path d="M8 15h8"/></svg><span>Prompt Değerlendirme</span></button>
+    <button class="nav" data-tab="teams"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Ajan Ekipleri</span></button>
+    <button class="nav" data-tab="workflows"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6M18 15v-3a3 3 0 0 0-3-3H9"/></svg><span>İş Akışları</span></button>
+    <button class="nav" data-tab="automations"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-3 8h7l-6 12 2-9H6z"/></svg><span>Otomasyon Stüdyosu</span></button>
+    <button class="nav" data-tab="marketplace"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-6h-15zM5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg><span>Ajan Marketi</span></button>
+    <button class="nav" data-tab="projects"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 11v6M12 11v3M16 11v5"/></svg><span>Projeler</span></button>
+    <button class="nav" data-tab="memory"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 1 7 3 3 0 0 0 5 2"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-1 7 3 3 0 0 1-5 2"/></svg><span>Proje Hafızası</span></button>
     <div class="label gap">INTELLIGENCE</div>
-    <button class="nav" data-tab="search">⌕　Araştırma Merkezi</button>
-    <button class="nav" data-tab="reports">▧　Araştırma Raporları</button>
+    <button class="nav" data-tab="search"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Araştırma Merkezi</span></button>
+    <button class="nav" data-tab="reports"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 17v-3M12 17v-6M16 17v-2"/></svg><span>Araştırma Raporları</span></button>
     <div class="label gap">DEVELOPER</div>
-    <button class="nav" data-tab="analytics">▥　Kullanım Analitiği</button>
-    <button class="nav" data-tab="apicenter">⌁　API Merkezi</button>
-    <button class="nav" data-tab="developer">⌘　Developer Lab</button>
-    <button class="nav" data-tab="codelab">⌗　Kod Denetimi</button>
+    <button class="nav" data-tab="analytics"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg><span>Kullanım Analitiği</span></button>
+    <button class="nav" data-tab="apicenter"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg><span>API Merkezi</span></button>
+    <button class="nav" data-tab="developer"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 11 4 5M12 19h8"/><rect x="2" y="2" width="20" height="20" rx="2"/></svg><span>Developer Lab</span></button>
+    <button class="nav" data-tab="codelab"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14 4l-4 16"/></svg><span>Kod Denetimi</span></button>
     <div class="label gap">SYSTEM</div>
-    <button class="nav" data-tab="admin">⚙　Yönetim Paneli</button>
-    <button class="nav" data-tab="settings">☷　Sistem Durumu & Ayarlar</button>
+    <button class="nav" data-tab="admin"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/><path d="m9 12 2 2 4-4"/></svg><span>Yönetim Paneli</span></button>
+    <button class="nav" data-tab="settings"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9z"/></svg><span>Sistem Durumu & Ayarlar</span></button>
     <div class="sidebarFoot">ATLAS AI PLATFORM<small>Unified workspace · v5.0 preview</small></div>
   </aside>
 
