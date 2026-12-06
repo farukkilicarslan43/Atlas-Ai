@@ -96,7 +96,24 @@
     catch(e){say('#adminOverview',`Yönetici erişimi yok veya oturum açılmamış. ${e.message}`);}
   }
   async function loadUsage() { try { const d=await request('/api/usage'); say('#dashRequests',d.totals?.requests ?? '—'); } catch { say('#dashRequests','Giriş gerekli'); } }
-  async function loadAll() { await Promise.all([loadStatus(),loadUsage(),loadConversations(),loadProjectChoices()]); }
+  async function loadIntegrations() {
+    const toggle=$('#useGmail');
+    try {
+      const d=await request('/api/integrations/google/status');
+      const status=$('#gmailConnectionStatus'), rail=$('#gmailRailStatus');
+      const statusText=d.connected ? `Bağlı: ${d.email}` : d.configured ? 'Google hesabı bağlı değil' : 'Google yapılandırması gerekli';
+      if(status) status.textContent=d.connected ? `Bağlı hesap: ${d.email} · Salt okunur erişim etkin.` : d.configured ? 'Henüz Google hesabı bağlanmadı.' : 'Google OAuth ve şifreleme anahtarı sunucuda yapılandırılmalı.';
+      if(rail) rail.textContent=statusText;
+      const connect=$('#connectGmail'), disconnect=$('#disconnectGmail');
+      if(connect){connect.hidden=Boolean(d.connected);connect.disabled=!d.configured;}
+      if(disconnect) disconnect.hidden=!d.connected;
+      if(toggle){toggle.disabled=!d.connected;if(!d.connected)toggle.checked=false;}
+    } catch(e) {
+      if($('#gmailConnectionStatus')) $('#gmailConnectionStatus').textContent=e.message;
+      if(toggle){toggle.disabled=true;toggle.checked=false;}
+    }
+  }
+  async function loadAll() { await Promise.all([loadStatus(),loadUsage(),loadConversations(),loadProjectChoices(),loadIntegrations()]); }
 
   // Add navigation actions without changing the established chat/studio handlers.
   $$('.nav').forEach(b => b.addEventListener('click', () => {
@@ -109,6 +126,7 @@
     if(id==='memory') loadProjectChoices();
     if(id==='reports') loadReports();
     if(id==='admin') loadAdmin();
+    if(id==='integrations') loadIntegrations();
     if(id==='settings') loadStatus();
   }));
   $$('[data-go]').forEach(b=>b.addEventListener('click',()=>document.querySelector(`.nav[data-tab="${b.dataset.go}"]`)?.click()));
@@ -119,6 +137,8 @@
   $('#refreshReports')?.addEventListener('click',loadReports);
   $('#refreshAdmin')?.addEventListener('click',loadAdmin);
   $('#refreshStatus')?.addEventListener('click',loadStatus);
+  $('#connectGmail')?.addEventListener('click',()=>{window.location.href='/api/integrations/google/connect';});
+  $('#disconnectGmail')?.addEventListener('click',async()=>{if(!confirm('Gmail bağlantısı kaldırılsın mı?'))return;try{await request('/api/integrations/google/disconnect',{method:'POST'});await loadIntegrations();}catch(e){say('#gmailConnectionStatus',e.message);}});
   $('#openApiDocs')?.addEventListener('click',()=>window.open('/api/openapi.json','_blank','noopener'));
   $('#createTeam')?.addEventListener('click',async()=>{
     const name=$('#teamName')?.value.trim(); const agentIds=$$('#teamAgentChoices input:checked').map(x=>x.value);
