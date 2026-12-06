@@ -1266,8 +1266,7 @@ app.post("/api/chat", requireLogin, requirePlanFeature(null), upload.single("fil
     if (req.body.modelProfileId && !selectedProfile.rowCount) return res.status(404).json({success:false,error:"Model profili bulunamadı."});
     if (selectedProfile.rowCount) {
       routeOptions = { provider: selectedProfile.rows[0].provider, model: selectedProfile.rows[0].model, temperature: Number(selectedProfile.rows[0].temperature), maxOutputTokens: Number(selectedProfile.rows[0].max_output_tokens) };
-      const configuredKeys = {groq:CONFIG.groqKey,openai:CONFIG.openaiKey,gemini:CONFIG.geminiKey,anthropic:CONFIG.anthropicKey};
-      if (!configuredKeys[routeOptions.provider]) return res.status(503).json({success:false,error:`${routeOptions.provider.toUpperCase()} sağlayıcısı sunucuda yapılandırılmamış. Railway değişkenlerini kontrol et.`});
+      // If this profile provider is unavailable, the router may safely fall back to another configured provider.
     }
 
     let fileText = "";
