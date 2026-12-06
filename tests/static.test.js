@@ -153,7 +153,11 @@ test("capabilities endpoint reports configured integrations honestly", () => {
   assert.match(server, /app\.get\("\/api\/capabilities"/);
   assert.match(server, /automaticPayments: false/);
   assert.match(server, /webhookDeliveryWorker: false/);
-  assert.match(server, /configuredProviders/);
+  assert.match(server, /modelRouting: true/);
+  assert.doesNotMatch(server.slice(server.indexOf("function getPublicCapabilities()"), server.indexOf('app.get("/api/capabilities"')), /configuredProviders|providers,/);
+  assert.match(server, /monthlyRequests: null/);
+  assert.match(server, /Number\.isFinite\(sub\.details\.monthlyRequests\)/);
+  assert.match(server, /ATLAS_API_RATE_LIMIT/);
 });
 
 test("3.1 workspace modules are wired end-to-end", () => {
@@ -318,4 +322,27 @@ test("local developer editor and interactive analytics libraries are bundled", (
   assert.match(html, /vendor\/codemirror\/lib\/codemirror.js/);
   assert.match(html, /vendor\/plotly\/plotly.min.js/);
   assert.match(server, /express\.static\(path\.join\(__dirname, "vendor"\)/);
+});
+
+
+test("ATLAS 5.0 public status hides upstream provider brands", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "atlas-ui.js"), "utf8");
+  const status = server.slice(server.indexOf('app.get("/api/status"'), server.indexOf("// AGENTS", server.indexOf('app.get("/api/status"')));
+  assert.doesNotMatch(status, /provider: CONFIG\.provider|model: getModel\(\)/);
+  assert.match(status, /engine: "ATLAS Core"/);
+  assert.match(app, /ATLAS · Çevrimiçi/);
+  assert.match(ui, /ATLAS Core/);
+});
+
+test("ATLAS 5.0 has a non-destructive premium design layer and voice controls", () => {
+  const css = fs.readFileSync(path.join(root, "style.css"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.match(css, /ATLAS AI 5\.0 PREVIEW/);
+  assert.match(html, /id="voice"/);
+  assert.match(html, /id="speakLast"/);
+  assert.match(app, /SpeechRecognition/);
+  assert.match(app, /speechSynthesis/);
 });
