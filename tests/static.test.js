@@ -9,6 +9,12 @@ test("server and browser scripts parse", () => {
     "server.js",
     "app.js",
     "atlas-ui.js",
+    "billing.js",
+    "workspace.js",
+    "platform.js",
+    "ide.js",
+    "automation.js",
+    "developer.js",
     "sdk/javascript/atlas.js",
   ]) {
     const result = spawnSync(process.execPath, [
@@ -76,4 +82,240 @@ test("Google OAuth endpoints and configuration are present", () => {
   assert.match(server, /GOOGLE_CLIENT_ID/);
   assert.match(server, /\/api\/auth\/google\/callback/);
   assert.match(server, /timingSafeEqual/);
+});
+
+test("3.0 subscription schema and endpoints are present", () => {
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  for (const name of ["atlas_subscriptions", "atlas_subscription_requests"])
+    assert.match(schema, new RegExp(`CREATE TABLE IF NOT EXISTS ${name}`));
+  for (const route of [
+    "/api/billing/plans",
+    "/api/billing/me",
+    "/api/billing/requests",
+    "/api/admin/subscription-requests",
+  ])
+    assert.ok(server.includes(route), `Missing ${route}`);
+  assert.match(html, /data-tab="billing"/);
+  assert.ok(fs.existsSync(path.join(root, "billing.js")));
+});
+
+test("subscription entitlements protect premium server routes", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /function requirePlanFeature\(feature\)/);
+  assert.match(
+    server,
+    /app\.post\("\/api\/search", requireLogin, requirePlanFeature\("webResearch"\)/
+  );
+  assert.match(
+    server,
+    /app\.post\("\/api\/agents\/run", requireLogin, requirePlanFeature\("multiAgent"\)/
+  );
+  assert.match(server, /PLAN_LIMIT_REACHED/);
+  assert.match(server, /FILE_LIMIT_REACHED/);
+});
+
+test("admin subscription review is role protected", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const route = server.slice(
+    server.indexOf('app.post("/api/admin/subscription-requests/:id/review"')
+  );
+  assert.match(route, /req\.session\.user\.role!=="admin"/);
+  assert.match(route, /\["approved","rejected"\]/);
+});
+
+test("release documentation states real integration limits", () => {
+  const matrix = fs.readFileSync(
+    path.join(root, "FEATURE_MATRIX_TR.md"),
+    "utf8"
+  );
+  assert.match(matrix, /Kartlı ödeme.*Henüz bağlı değil/);
+  assert.match(matrix, /Webhook kaydı.*Kısmi/);
+  assert.match(matrix, /Kod çalıştırma.*Güvenlik nedeniyle kapalı/);
+});
+
+test("provider and security guides are included", () => {
+  for (const file of [
+    "docs/PROVIDER_SETUP_TR.md",
+    "docs/SECURITY_TR.md",
+    "docs/OPERATIONS_TR.md",
+    "docs/AGENT_PLAYBOOK_TR.md",
+    "docs/WORKFLOW_LIBRARY_TR.md",
+    "docs/RELEASE_CHECKLIST_TR.md",
+  ]) {
+    assert.ok(fs.existsSync(path.join(root, file)), `Missing ${file}`);
+  }
+});
+
+test("capabilities endpoint reports configured integrations honestly", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /app\.get\("\/api\/capabilities"/);
+  assert.match(server, /automaticPayments: false/);
+  assert.match(server, /webhookDeliveryWorker: false/);
+  assert.match(server, /configuredProviders/);
+});
+
+test("3.1 workspace modules are wired end-to-end", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  for (const route of [
+    "/api/prompts",
+    "/api/knowledge",
+    "/api/analytics/usage",
+    "/api/platform/overview",
+    "/api/notifications",
+  ])
+    assert.ok(server.includes(route), `Missing ${route}`);
+  for (const table of [
+    "atlas_prompt_templates",
+    "atlas_knowledge_entries",
+    "atlas_notifications",
+    "atlas_workspace_settings",
+  ])
+    assert.match(schema, new RegExp(`CREATE TABLE IF NOT EXISTS ${table}`));
+  for (const tab of ["prompts", "knowledge", "analytics"])
+    assert.match(html, new RegExp(`id="${tab}"`));
+  assert.ok(html.includes("/workspace.js"));
+});
+test("workspace write routes enforce authenticated user ownership", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  for (const route of [
+    'app.post("/api/prompts"',
+    'app.put("/api/prompts/:id"',
+    'app.delete("/api/prompts/:id"',
+    'app.post("/api/knowledge"',
+    'app.delete("/api/knowledge/:id"',
+  ]) {
+    const line = server.split("\\n").find((x) => x.includes(route));
+    assert.ok(line && line.includes("requireLogin"), `Auth missing: ${route}`);
+  }
+});
+
+test("chat can retrieve only the current user's saved knowledge", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /FROM atlas_knowledge_entries WHERE user_id=\$1/);
+  assert.match(server, /USER KNOWLEDGE VAULT/);
+});
+
+test("voice conversation uses browser speech recognition and speech synthesis", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(
+    app,
+    /SpeechRecognition\s*\|\|\s*window\.webkitSpeechRecognition/
+  );
+  assert.match(app, /SpeechSynthesisUtterance/);
+  assert.match(app, /if \(voiceMode\) speakAssistant\(data\.answer\)/);
+  assert.match(html, /Yanıtı dinle/);
+  assert.match(html, /id="voiceStatus"/);
+});
+
+test("ATLAS 4.0 Automation Studio has persistent user-scoped storage and run history", () => {
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(root, "automation.js"), "utf8");
+  for (const table of ["atlas_automations", "atlas_automation_runs"])
+    assert.match(schema, new RegExp(`CREATE TABLE IF NOT EXISTS ${table}`));
+  for (const route of [
+    "/api/automations",
+    "/api/automations/:id/run",
+    "/api/automations/:id/runs",
+    "/api/knowledge/search",
+    "/api/workflows/:id/run",
+  ])
+    assert.ok(server.includes(route), `Missing ${route}`);
+  for (const tab of ["automations", "marketplace"])
+    assert.match(html, new RegExp(`id="${tab}"`));
+  assert.match(js, /Çalıştır/);
+  assert.match(js, /Ajanı oluştur/);
+});
+test("automation endpoints enforce authenticated ownership", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  for (const route of [
+    'app.get("/api/automations"',
+    'app.post("/api/automations"',
+    'app.patch("/api/automations/:id"',
+    'app.delete("/api/automations/:id"',
+    'app.post("/api/automations/:id/run"',
+    'app.get("/api/automations/:id/runs"',
+    'app.get("/api/knowledge/search"',
+    'app.post("/api/workflows/:id/run"',
+  ]) {
+    const line = server.split("\n").find((x) => x.includes(route));
+    assert.ok(line && line.includes("requireLogin"), `Auth missing: ${route}`);
+  }
+});
+test("automation browser asset is served", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.ok(server.includes('app.get("/automation.js"'));
+});
+
+test("Developer API Playground uses the authenticated OpenAI-compatible gateway", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(root, "developer.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(html, /id="playgroundKey"/);
+  assert.match(html, /id="runPlayground"/);
+  assert.match(js, /fetch\('\/v1\/chat\/completions'/);
+  assert.match(js, /Authorization:`Bearer \${key}`/);
+  assert.ok(server.includes('app.get("/developer.js"'));
+});
+
+test("4.1 model router stores per-user model profiles without API secrets", () => {
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  for (const table of [
+    "atlas_model_profiles",
+    "atlas_eval_suites",
+    "atlas_eval_cases",
+    "atlas_eval_runs",
+  ])
+    assert.match(schema, new RegExp(`CREATE TABLE IF NOT EXISTS ${table}`));
+  for (const route of [
+    "/api/models/catalog",
+    "/api/models/profiles",
+    "/api/models/profiles/:id",
+    "/api/evaluations/suites",
+    "/api/evaluations/suites/:id/run",
+  ])
+    assert.ok(server.includes(route), `Missing ${route}`);
+  assert.match(server, /WHERE id=\$1 AND user_id=\$2/);
+  assert.match(html, /id="modelrouter"/);
+  assert.match(html, /id="chatModelProfile"/);
+  assert.match(app, /modelProfileId/);
+});
+
+test("4.1 prompt evaluation studio is wired to persistent run history", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(root, "platform.js"), "utf8");
+  for (const route of [
+    "/api/evaluations/suites",
+    "/api/evaluations/suites/:id/cases",
+    "/api/evaluations/cases/:caseId",
+    "/api/evaluations/suites/:id/run",
+    "/api/evaluations/runs",
+  ])
+    assert.ok(server.includes(route), `Missing ${route}`);
+  assert.match(html, /id="evaluations"/);
+  assert.match(js, /runEvalSuite/);
+  assert.match(js, /loadRunHistory|evalRunHistory/);
+});
+
+test("local developer editor and interactive analytics libraries are bundled", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.ok(
+    fs.existsSync(path.join(root, "vendor/codemirror/lib/codemirror.js"))
+  );
+  assert.ok(fs.existsSync(path.join(root, "vendor/plotly/plotly.min.js")));
+  assert.ok(fs.existsSync(path.join(root, "ide.js")));
+  assert.match(html, /vendor\/codemirror\/lib\/codemirror.js/);
+  assert.match(html, /vendor\/plotly\/plotly.min.js/);
+  assert.match(server, /express\.static\(path\.join\(__dirname, "vendor"\)/);
 });
