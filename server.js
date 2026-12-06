@@ -1385,8 +1385,8 @@ app.post("/api/chat", requireLogin, requirePlanFeature(null), upload.single("fil
       sources
     });
   } catch (error) {
-    console.error("CHAT ERROR:", error.message);
-    res.status(500).json({ success: false, error: error.message || "ATLAS AI hatası." });
+    console.error("[ATLAS chat] Request failed:", error.message);
+    res.status(500).json({ success: false, error: "ATLAS şu anda yanıt üretemiyor. Bağlantılarını ve servis durumunu kontrol edip tekrar dene." });
   }
 });
 
