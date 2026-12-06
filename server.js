@@ -609,6 +609,9 @@ async function runAgent(agent, task, context = "", routeOptions = {}) {
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
 const GOOGLE_GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+function gmailCallbackUrl(req) {
+  return process.env.GOOGLE_GMAIL_CALLBACK_URL || `${req.protocol}://${req.get("host")}/api/integrations/google/callback`;
+}
 function gmailTokenKey() {
   const secret = String(process.env.ATLAS_TOKEN_ENCRYPTION_KEY || "");
   if (secret.length < 32) throw new Error("ATLAS_TOKEN_ENCRYPTION_KEY en az 32 karakter olmalı.");
@@ -770,7 +773,7 @@ app.get("/api/integrations/google/connect", requireLogin, (req,res) => {
   req.session.gmailOAuthState=state;
   req.session.save(error=>{
     if(error) return res.redirect("/?gmailError=session");
-    const params=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:`${req.protocol}://${req.get("host")}/api/integrations/google/callback`,response_type:"code",scope:`openid email profile ${GOOGLE_GMAIL_SCOPE}`,state,access_type:"offline",prompt:"consent",include_granted_scopes:"true"});
+    const params=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:gmailCallbackUrl(req),response_type:"code",scope:`openid email profile ${GOOGLE_GMAIL_SCOPE}`,state,access_type:"offline",prompt:"consent",include_granted_scopes:"true"});
     res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
   });
 });
@@ -779,7 +782,7 @@ app.get("/api/integrations/google/callback", async (req,res) => {
     const state=String(req.query.state||""); const expected=req.session.gmailOAuthState; delete req.session.gmailOAuthState;
     if(!req.session.user?.id||!expected||!state||Buffer.byteLength(state)!==Buffer.byteLength(expected)||!crypto.timingSafeEqual(Buffer.from(state),Buffer.from(expected))) return res.redirect("/?gmailError=state");
     if(req.query.error||!req.query.code) return res.redirect("/?gmailError=cancelled");
-    const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code:String(req.query.code),client_id:GOOGLE_CLIENT_ID,client_secret:GOOGLE_CLIENT_SECRET,redirect_uri:`${req.protocol}://${req.get("host")}/api/integrations/google/callback`,grant_type:"authorization_code"})});
+    const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code:String(req.query.code),client_id:GOOGLE_CLIENT_ID,client_secret:GOOGLE_CLIENT_SECRET,redirect_uri:gmailCallbackUrl(req),grant_type:"authorization_code"})});
     const tokens=await tokenResponse.json();
     if(!tokenResponse.ok||!tokens.access_token) throw new Error("Google token exchange failed");
     const profileResponse=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{authorization:`Bearer ${tokens.access_token}`}});
