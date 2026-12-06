@@ -98,3 +98,153 @@ aside{display:none}
 .logo{width:34px;height:34px}
 .right{gap:5px}
 }
+/* ATLAS AI STUDIO */
+.studioStats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-bottom:18px
+}
+.studioStat{
+  background:#11172b;
+  border:1px solid #2a3150;
+  border-radius:12px;
+  padding:16px
+}
+.studioStat b{
+  display:block;
+  font-size:23px;
+  color:#a99af9
+}
+.studioStat small{
+  color:#858eae;
+  font-size:10px
+}
+.studioGrid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px
+}
+.agentCard{
+  background:#11172b;
+  border:1px solid #303856;
+  border-radius:13px;
+  padding:16px;
+  min-width:0
+}
+.agentCard h3{
+  margin:0 0 7px;
+  font-size:14px
+}
+.agentCard p{
+  color:#929cbb;
+  font-size:11px;
+  line-height:1.6;
+  overflow-wrap:anywhere
+}
+.agentMeta{
+  color:#a99af9;
+  font-size:10px;
+  margin-bottom:10px
+}
+.agentActions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px
+}
+.agentActions button,
+.studioForm button,
+.studioRun button{
+  border:1px solid #393e61;
+  background:#202544;
+  color:#dce0f5;
+  border-radius:8px;
+  padding:9px 12px;
+  font-size:10px;
+  cursor:pointer
+}
+.studioForm,
+.studioRun{
+  background:#11172b;
+  border:1px solid #2a3150;
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:15px
+}
+.studioForm input,
+.studioForm textarea,
+.studioRun textarea{
+  width:100%;
+  display:block;
+  margin:9px 0;
+  padding:11px;
+  background:#090d1c;
+  color:#eef0ff;
+  border:1px solid #303856;
+  border-radius:8px;
+  font:12px system-ui
+}
+.studioForm textarea,
+.studioRun textarea{
+  min-height:90px;
+  resize:vertical
+}
+.studioForm .primaryBtn,
+.studioRun .primaryBtn{
+  background:linear-gradient(100deg,#7c3aed,#2563eb);
+  border:0;
+  color:white;
+  font-weight:700
+}
+.agentChecks{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+  margin:14px 0
+}
+.agentCheck{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px;
+  background:#191f38;
+  border:1px solid #303856;
+  border-radius:8px;
+  font-size:11px;
+  color:#cbd1e8
+}
+.agentCheck input{
+  width:auto;
+  margin:0;
+  accent-color:#8b5cf6
+}
+.agentOutput{
+  background:#090d1c;
+  border:1px solid #303856;
+  border-radius:10px;
+  padding:14px;
+  margin-top:12px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:11px;
+  line-height:1.7;
+  color:#cbd1e8
+}
+.dangerBtn{
+  color:#ff9b9b!important;
+  border-color:#713d50!important
+}
+.studioEmpty{
+  color:#858eae;
+  font-size:12px;
+  padding:20px;
+  text-align:center
+}
+@media(max-width:760px){
+  .studioGrid{grid-template-columns:1fr}
+  .studioStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .studioStat{padding:11px}
+  .studioStat b{font-size:18px}
+  .agentChecks{grid-template-columns:1fr}
+}
