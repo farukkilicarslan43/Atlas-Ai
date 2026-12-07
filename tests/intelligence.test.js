@@ -45,3 +45,15 @@ test("model council rejects fewer than two distinct providers", async () => {
     synthesize: async () => ({answer:"y"})
   }), /two distinct providers/);
 });
+
+
+test("model council labels one successful model honestly instead of claiming consensus", async () => {
+  const result = await runModelCouncil({
+    providers: ["groq::model-a", "groq::model-b"],
+    invoke: async route => route.endsWith("model-a") ? ({answer:"only answer",model:"model-a"}) : Promise.reject(new Error("unavailable")),
+    synthesize: async () => { throw new Error("must not synthesize one answer"); }
+  });
+  assert.equal(result.answer, "only answer");
+  assert.equal(result.synthesis.mode, "single-model-fallback");
+  assert.equal(result.responses.length, 1);
+});
