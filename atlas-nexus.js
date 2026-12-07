@@ -3,11 +3,11 @@
   const sidebar=document.querySelector('#atlasSidebar'),header=document.querySelector('.atlasTopbar');
   if(!sidebar||!header||document.querySelector('#atlasPrimaryNav'))return;
   const groups=[
-    {id:'home',label:'Ana Sayfa',icon:'<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',tabs:['dashboard'],direct:'dashboard',desc:'ATLAS çalışma merkezine dön'},
-    {id:'chat',label:'Sohbet',icon:'<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8 8 8.5 8.5 0 0 1-4-.9L3 21l1.4-5A8 8 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>',tabs:['chat','conversations','prompts','knowledge'],desc:'Sohbet, geçmiş, promptlar ve bilgi kasası'},
-    {id:'workspace',label:'Çalışma Alanı',icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>',tabs:['projects','memory','studio','teams','workflows','automations','marketplace'],desc:'Projeler, ajanlar ve otomasyonlar'},
-    {id:'discover',label:'Keşfet',icon:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M10.8 7.5v6.6M7.5 10.8h6.6"/></svg>',tabs:['search','reports','evaluations','integrations','modelrouter','analytics'],desc:'Araştırma, modeller ve analiz'},
-    {id:'developer',label:'Geliştirici',icon:'<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',tabs:['apicenter','developer','codelab','admin','billing','settings'],desc:'API, geliştirici araçları ve yönetim'}
+    {id:'home',label:'Genel Bakış',icon:'<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',tabs:['dashboard'],direct:'dashboard',desc:'ATLAS çalışma merkezine dön'},
+    {id:'chat',label:'Sohbet',icon:'<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8 8 8.5 8.5 0 0 1-4-.9L3 21l1.4-5A8 8 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>',tabs:['chat','conversations','prompts','knowledge'],desc:'Sohbet, geçmiş ve kişisel bilgi alanın'},
+    {id:'build',label:'Üretim',icon:'<svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v5M16.5 18.5h5"/></svg>',tabs:['projects','studio','teams','workflows','automations','memory','marketplace'],desc:'Projeler, uzman ajanlar ve otomasyonlar'},
+    {id:'research',label:'Araştırma',icon:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M10.8 7.5v6.6M7.5 10.8h6.6"/></svg>',tabs:['search','reports','evaluations','integrations','modelrouter','analytics'],desc:'Web araştırması, bağlantılar ve model analizi'},
+    {id:'platform',label:'Platform',icon:'<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',tabs:['apicenter','developer','codelab','admin','billing','settings'],desc:'API, geliştirici araçları ve sistem ayarları'}
   ];
   const allItems=new Map(Array.from(sidebar.querySelectorAll('.nav[data-tab]')).map(item=>[item.dataset.tab,item]));
   const nav=document.createElement('nav');nav.id='atlasPrimaryNav';nav.setAttribute('aria-label','ATLAS ana navigasyon');
