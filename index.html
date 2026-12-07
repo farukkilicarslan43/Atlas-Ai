@@ -25,8 +25,8 @@
   <div class="right">
     <button id="commandSearch" class="commandSearch" type="button" aria-haspopup="dialog" aria-controls="commandPalette"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Sayfa veya araç ara</span><kbd>Ctrl K</kbd></button>
     <span id="connection" class="pill"><i></i> Bağlantı kontrol ediliyor</span>
-    <div class="profileWrap"><button id="profileToggle" class="profileToggle" type="button" aria-expanded="false" aria-controls="profileMenu"><span class="profileAvatar">A</span><span class="profileIdentity"><b>Hesabım</b><small>Profil ve ayarlar</small></span><span class="workspaceChevron">⌄</span></button>
-      <div id="profileMenu" class="profileMenu" hidden><div class="profileMenuHead"><span class="profileAvatar">A</span><span><b>ATLAS hesabı</b><small>Hesap işlemleri</small></span></div><button type="button" data-go="apicenter">Hesap ve API merkezi <span>↗</span></button><button type="button" data-go="settings">Sistem ayarları <span>↗</span></button><button type="button" data-go="integrations">Bağlantılar <span>↗</span></button></div>
+    <div class="profileWrap"><button id="profileToggle" class="profileToggle" type="button" aria-expanded="false" aria-controls="profileMenu"><span class="profileAvatar">A</span><span class="profileIdentity"><b id="profileUserLabel">Hesabım</b><small id="profileRoleLabel">Giriş ve hesap ayarları</small></span><span class="workspaceChevron">⌄</span></button>
+      <div id="profileMenu" class="profileMenu" hidden><div class="profileMenuHead"><span class="profileAvatar">A</span><span><b id="profileMenuName">ATLAS hesabı</b><small id="profileMenuRole">Hesap işlemleri</small></span></div><button type="button" data-go="apicenter">Hesap ve API merkezi <span>↗</span></button><button type="button" data-go="settings">Sistem ayarları <span>↗</span></button><button type="button" data-go="integrations">Bağlantılar <span>↗</span></button></div>
     </div>
   </div>
 </header>
@@ -69,7 +69,7 @@
     <button class="nav" data-tab="billing"><svg class="navIcon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Abonelik ve Planlar</span></button>
     <button class="nav" data-tab="settings"><svg class="navIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 1.5 1.2-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8 1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9z"/></svg><span>Sistem Ayarları</span></button>
   </div>
-  <div class="sidebarBottom"><div class="sidebarStatus"><i></i><span>ATLAS sistemi</span><b>Aktif</b></div><div class="sidebarFoot">ATLAS AI <small>Unified workspace · v8.2</small></div></div>
+  <div class="sidebarBottom"><div class="sidebarStatus"><i></i><span>ATLAS sistemi</span><b>Aktif</b></div><div class="sidebarFoot">ATLAS AI <small>Unified workspace · v10.0.1</small></div></div>
 </aside>
 
   <main>
@@ -168,7 +168,7 @@
       </div>
       <div class="hint">ATLAS AI · Çoklu ajan sistemi · Sesli çalışma alanı · Kod denetimi kodu çalıştırmaz.</div>
       </div><aside class="chatContextRail">
-        <div class="chatRailCard"><span class="chatRailEyebrow">WORKSPACE</span><h3>Çalışma modu</h3><p>Günlük konuşmalar hızlı modda çalışır. Uzman ajan takımını gerektiğinde kendin seçebilirsin.</p><button class="chatRailButton" data-go="studio">Ajan stüdyosunu aç ↗</button></div>
+        <div class="chatRailCard"><span class="chatRailEyebrow">WORKSPACE</span><h3>Çalışma modu</h3><p>Temel sohbet tüm hesaplarda kullanılabilir. Geliştirici hesabında araştırma ve ajan araçları da açıktır; diğer hesaplarda bazı gelişmiş araçlar plana bağlıdır.</p><button class="chatRailButton" data-go="studio">Ajan stüdyosunu aç ↗</button></div>
         <div class="chatRailCard"><span class="chatRailEyebrow">CONNECTED DATA</span><h3>Gmail bağlantısı</h3><div class="chatRailStatus"><i></i><span id="gmailRailStatus">Bağlantı kontrol ediliyor</span></div><p>Gmail bağlamı yalnızca sen açtığında sohbete eklenir.</p><button class="chatRailButton" data-go="integrations">Bağlantıları yönet ↗</button></div>
         <div class="chatRailCard"><span class="chatRailEyebrow">TOOLS</span><h3>Bu çalışma alanında</h3><div class="chatToolList"><span>Dosya ve belge analizi</span><span>Model profilleri ve akıllı yönlendirme</span><span>Çoklu model değerlendirmesi</span><span>Tarayıcı tabanlı sesli sohbet</span><span>İsteğe bağlı Gmail bağlamı</span></div></div>
       </aside></div>
