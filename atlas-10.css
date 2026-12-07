@@ -1,0 +1,150 @@
+/* ATLAS AI 10.0 | Visible interface refresh */
+:root{
+  --v8-bg:#080d17;
+  --v8-side:#0b1321;
+  --v8-panel:#101b2c;
+  --v8-raised:#16243a;
+  --v8-line:rgba(151,178,218,.13);
+  --v8-line2:rgba(151,178,218,.24);
+  --v8-text:#edf4ff;
+  --v8-muted:#91a3bd;
+  --v8-accent:#83a7ff;
+  --v8-accent-ink:#081225;
+}
+html,body{background:#080d17!important;color:#edf4ff!important}
+body{
+  background:
+    radial-gradient(ellipse at 76% -12%,rgba(71,111,204,.18),transparent 34%),
+    radial-gradient(ellipse at 5% 35%,rgba(31,115,143,.09),transparent 28%),
+    #080d17!important;
+  background-attachment:fixed!important;
+}
+.atlasTopbar{
+  height:70px!important;padding:0 30px!important;
+  background:rgba(8,13,23,.86)!important;
+  border-bottom:1px solid rgba(151,178,218,.14)!important;
+  box-shadow:0 8px 30px rgba(0,0,0,.18)!important;
+}
+.brand .logo{
+  background:linear-gradient(145deg,#9cc2ff,#6787f5)!important;
+  color:#071326!important;border-radius:12px!important;
+  box-shadow:0 5px 22px rgba(102,143,255,.24)!important;
+}
+.brand{letter-spacing:-.35px!important}
+.commandSearch,.commandInputWrap{
+  background:rgba(17,29,48,.82)!important;
+  border:1px solid rgba(151,178,218,.16)!important;
+  border-radius:11px!important;
+}
+.profileToggle{border:1px solid var(--v8-line)!important;border-radius:12px!important;background:rgba(17,29,48,.7)!important}
+.layout{gap:0!important}
+.atlasSidebar{
+  background:rgba(9,16,29,.94)!important;
+  border-right:1px solid rgba(151,178,218,.12)!important;
+  padding:20px 14px!important;
+}
+.sidebarSectionTitle,.sideCaption{color:#7186a5!important;letter-spacing:1.5px!important}
+.nav{
+  min-height:40px!important;margin:3px 0!important;padding:0 12px!important;
+  border:1px solid transparent!important;border-radius:10px!important;
+  color:#a9bad2!important;transition:background .18s,border-color .18s,color .18s!important;
+}
+.nav:hover{background:rgba(120,158,235,.09)!important;color:#f1f6ff!important}
+.nav.active{
+  color:#eaf1ff!important;
+  background:linear-gradient(100deg,rgba(106,145,242,.2),rgba(106,145,242,.07))!important;
+  border-color:rgba(126,163,255,.2)!important;
+  box-shadow:inset 2px 0 #83a7ff!important;
+}
+.sidebarStatus,.sidebarFoot{border-color:var(--v8-line)!important}
+.view{animation:atlasViewIn .24s ease both}
+@keyframes atlasViewIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.dashboardView,#chat.view,#agents.view,#projects.view,#analytics.view,#integrations.view{
+  background:transparent!important;
+}
+.dashboardHeading{margin-bottom:24px!important}
+.dashboardHeading h1,.dashboardHeading h2{letter-spacing:-1.1px!important}
+.eyebrow{color:#8fb1ff!important;letter-spacing:1.7px!important;font-weight:800!important}
+.dashboardWelcome{
+  position:relative!important;overflow:hidden!important;
+  border:1px solid rgba(132,168,255,.24)!important;
+  border-radius:20px!important;
+  background:
+    radial-gradient(ellipse at 85% 25%,rgba(95,132,240,.25),transparent 34%),
+    linear-gradient(118deg,#14243c 0%,#101b30 55%,#14233a 100%)!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)!important;
+}
+.dashboardWelcome:after{
+  content:"";position:absolute;right:-100px;top:-160px;width:360px;height:360px;
+  border:1px solid rgba(151,184,255,.13);border-radius:50%;
+  box-shadow:0 0 0 35px rgba(151,184,255,.025),0 0 0 72px rgba(151,184,255,.02);
+  pointer-events:none;
+}
+.welcomeEyebrow{color:#a8c2ff!important}
+.welcomePrimary,.primaryBtn,.dashboardNewButton{
+  background:linear-gradient(135deg,#a8c5ff,#779cff)!important;
+  color:#071326!important;border:0!important;border-radius:10px!important;
+  box-shadow:0 7px 20px rgba(104,143,255,.2)!important;font-weight:750!important;
+}
+.welcomePrimary:hover,.primaryBtn:hover,.dashboardNewButton:hover{
+  filter:brightness(1.08)!important;transform:translateY(-1px)!important;
+}
+.welcomeSecondary{border:1px solid rgba(174,198,240,.25)!important;background:rgba(255,255,255,.045)!important;border-radius:10px!important}
+.workspaceTile,.railCard,.panel,.metricCard,.integrationCard,.chatRailCard,.studioEmpty,.studioRun{
+  background:linear-gradient(155deg,rgba(18,30,49,.96),rgba(13,23,39,.96))!important;
+  border:1px solid rgba(151,178,218,.14)!important;
+  border-radius:15px!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.13)!important;
+  transition:border-color .18s,transform .18s,box-shadow .18s!important;
+}
+.workspaceTile:hover,.railCard:hover,.integrationCard:hover{
+  border-color:rgba(132,168,255,.38)!important;
+  transform:translateY(-2px)!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.22)!important;
+}
+.tileIcon,.integrationIcon{
+  border:1px solid rgba(132,168,255,.2)!important;
+  background:rgba(111,151,246,.1)!important;color:#a9c2ff!important;
+  border-radius:12px!important;
+}
+.railCardHead,.dashboardSectionHead{border-color:var(--v8-line)!important}
+.railMetric strong,.metricCard strong{color:#f2f6ff!important}
+input,textarea,select,.formMessage{
+  background:rgba(7,14,26,.72)!important;
+  border-color:rgba(151,178,218,.2)!important;
+  color:#edf4ff!important;border-radius:10px!important;
+}
+input:focus,textarea:focus,select:focus{
+  outline:none!important;border-color:rgba(132,168,255,.72)!important;
+  box-shadow:0 0 0 3px rgba(111,151,246,.12)!important;
+}
+button{transition:filter .18s,transform .18s,border-color .18s!important}
+button:not(:disabled):hover{filter:brightness(1.08)}
+#chat .hero{
+  border:1px solid rgba(132,168,255,.2)!important;border-radius:18px!important;
+  background:
+    radial-gradient(ellipse at 88% 10%,rgba(104,144,255,.2),transparent 34%),
+    linear-gradient(120deg,#14243d,#101a2d 70%,#17243a)!important;
+  box-shadow:0 16px 45px rgba(0,0,0,.2)!important;
+}
+#chat .hero .eyebrow{color:#a9c2ff!important}
+#chat .composer{
+  border-color:rgba(132,168,255,.26)!important;
+  background:rgba(13,23,39,.97)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.3)!important;
+}
+#chat #send{background:linear-gradient(135deg,#a8c5ff,#779cff)!important;color:#071326!important}
+#chat .messages .message,.message{
+  border-radius:14px!important;
+}
+.pageHead{border-bottom:1px solid var(--v8-line)!important;padding-bottom:18px!important}
+.simpleRow,.workspaceList>*,.moduleDirectory>*{border-color:var(--v8-line)!important}
+.badge,.pill{border-radius:999px!important}
+@media(max-width:820px){
+  .atlasTopbar{padding:0 14px!important}
+  .atlasSidebar{background:#0a1220!important}
+  .dashboardWelcome{border-radius:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
