@@ -212,9 +212,25 @@ async function sendMessage() {
         data = { answer };
         streamedResponse = true;
         if (streamedVoice) finishStreamingSpeech();
-      } catch (error) {
+      } catch (streamError) {
         if (streamedVoice) cancelStreamingSpeech();
-        throw error;
+
+        // Streaming is an optimization, not a requirement for chat.
+        // If the stream cannot start or returns no usable text, retry once
+        // through the established non-streaming endpoint.
+        console.warn("[ATLAS chat] Streaming failed; retrying standard chat:", streamError.message);
+        if (wait?.lastElementChild) {
+          wait.lastElementChild.textContent = "Akış bağlantısı kurulamadı. Normal sohbet bağlantısı deneniyor…";
+        }
+        try {
+          data = await api("/api/chat", {
+            method: "POST",
+            body: form
+          });
+          wait?.remove();
+        } catch (fallbackError) {
+          throw new Error("Akış bağlantısı kurulamadı ve normal sohbet de başarısız oldu: " + fallbackError.message);
+        }
       }
     } else {
       data = await api(councilMode ? "/api/intelligence/council" : "/api/chat", {
