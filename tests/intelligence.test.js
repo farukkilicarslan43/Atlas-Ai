@@ -144,3 +144,10 @@ test("model council treats empty answers as failed routes without leaking upstre
   assert.deepEqual(result.failures, [{ provider: "groq::empty" }]);
   assert.equal(JSON.stringify(result).includes("private provider detail"), false);
 });
+
+test("Model Council availability copy describes model routes rather than requiring multiple providers", () => {
+  const app = require("node:fs").readFileSync(require("node:path").join(__dirname, "../app.js"), "utf8");
+  assert.match(app, /en az iki etkin model rotası gerekli/);
+  assert.match(app, /Aynı sağlayıcının farklı modelleri de kullanılabilir/);
+  assert.doesNotMatch(app, /en az iki AI sağlayıcısı yapılandırılmalı/);
+});
