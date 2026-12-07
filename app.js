@@ -75,7 +75,7 @@ async function status() {
       councilToggle.disabled = !available;
       if (!available) councilToggle.checked = false;
       const label = councilToggle.closest("label");
-      if (label) label.title = available ? "İstek en fazla üç yapılandırılmış sağlayıcıya gönderilir. Her sağlayıcının kendi kullanım ve gizlilik koşulları geçerlidir." : "Model Konseyi için en az iki AI sağlayıcısı yapılandırılmalı.";
+      if (label) label.title = available ? "İstek en fazla üç yapılandırılmış model rotasına gönderilir. Aynı sağlayıcının farklı modelleri de kullanılabilir; sağlayıcıların kullanım ve gizlilik koşulları geçerlidir." : "Model Konseyi için en az iki etkin model rotası gerekli.";
     }
 
     setText(
