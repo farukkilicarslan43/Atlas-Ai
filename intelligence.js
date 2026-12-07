@@ -21,6 +21,9 @@ async function runModelCouncil({ providers, invoke, synthesize, maxProviders = 3
   const responses = settled.filter(item => item.status === "fulfilled").map(item => item.value);
   const failures = settled.filter(item => item.status === "rejected").map(item => ({ provider: item.provider }));
   if (!responses.length) throw new Error("No model in the council returned a usable answer.");
+  if (responses.length < 2) {
+    return { answer: responses[0].answer, responses, failures, synthesis: { mode: "single-model-fallback", provider: responses[0].provider, model: responses[0].model } };
+  }
 
   try {
     const result = await synthesize(responses);
