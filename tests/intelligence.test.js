@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { runModelCouncil } = require("../intelligence");
+const { runModelCouncil, selectModelRoutes } = require("../intelligence");
 
 test("model council runs at most three independent providers and synthesizes", async () => {
   const started = [];
@@ -56,4 +56,37 @@ test("model council labels one successful model honestly instead of claiming con
   assert.equal(result.answer, "only answer");
   assert.equal(result.synthesis.mode, "single-model-fallback");
   assert.equal(result.responses.length, 1);
+});
+
+
+test("model route selection prefers provider diversity before same-provider alternatives", () => {
+  const routes = selectModelRoutes({
+    providerOrder: ["groq", "openai", "gemini"],
+    providerConfigs: {
+      groq: { defaultModel: "groq-main", models: ["groq-alt"] },
+      openai: { defaultModel: "openai-main", models: ["openai-alt"] },
+      gemini: { defaultModel: "gemini-main", models: ["gemini-alt"] }
+    },
+    limit: 3
+  });
+  assert.deepEqual(routes.map(route => route.id), [
+    "groq::groq-main",
+    "openai::openai-main",
+    "gemini::gemini-main"
+  ]);
+});
+
+test("model route selection fills with alternate models when only one provider is configured", () => {
+  const routes = selectModelRoutes({
+    providerOrder: ["groq"],
+    providerConfigs: {
+      groq: { defaultModel: "groq-main", models: ["groq-alt", "groq-third"] }
+    },
+    limit: 3
+  });
+  assert.deepEqual(routes.map(route => route.id), [
+    "groq::groq-main",
+    "groq::groq-alt",
+    "groq::groq-third"
+  ]);
 });
