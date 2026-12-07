@@ -6,7 +6,7 @@ Model Konseyi aynı kullanıcı isteğini en fazla üç farklı yapılandırılm
 
 ## Davranış
 
-- En az iki farklı model rotasının yapılandırılmış olması gerekir. Bu rotalar tek bir sağlayıcıdaki farklı modellerden veya birden fazla sağlayıcıdan gelebilir.
+- En az iki farklı model rotasının yapılandırılmış olması gerekir. Bu rotalar tek bir sağlayıcıdaki farklı modellerden veya birden fazla sağlayıcıdan gelebilir. Birden fazla sağlayıcı anahtarı varsa seçim önce farklı sağlayıcılara çeşitlilik verir; tek sağlayıcı varsa o sağlayıcının alternatif modellerini kullanır.
 - En fazla üç model paralel çalıştırılır.
 - Bir sağlayıcının hata vermesi diğer yanıtları iptal etmez.
 - Sentez modeli yanıt veremezse ilk başarılı modelin gerçek yanıtı yedek olarak döndürülür.
