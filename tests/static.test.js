@@ -415,7 +415,7 @@ test("ATLAS 6.0 scheduled automation worker uses durable PostgreSQL claims", () 
   assert.match(server, /createAutomationWorker/);
   assert.match(server, /automationWorker\.start\(\)/);
   assert.match(server, /scheduledAutomations: true/);
-  assert.match(fs.readFileSync(path.join(root, "package.json"), "utf8"), /"version": "6.1.0"/);
+  assert.match(fs.readFileSync(path.join(root, "package.json"), "utf8"), /"version": "10.0.0"/);
   assert.match(server, /schedule_interval_minutes/);
   assert.match(schema, /idx_atlas_automations_due/);
   assert.match(schema, /BETWEEN 15 AND 10080/);
@@ -442,7 +442,7 @@ test("ATLAS 6.1 durable task queue is integrated with ownership, retries and run
   assert.match(server, /durableTaskQueue: true/);
   assert.match(schema, /CREATE TABLE IF NOT EXISTS atlas_task_runs/);
   assert.match(schema, /idx_atlas_tasks_queue/);
-  assert.match(pkg, /"version": "6.1.0"/);
+  assert.match(pkg, /"version": "10.0.0"/);
   assert.match(pkg, /node --check task-worker.js/);
 });
 
