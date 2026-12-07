@@ -505,3 +505,15 @@ test("configured ATLAS owner receives developer role and developer privileges", 
   assert.match(server, /role === "developer"/);
   assert.match(server, /isPrivilegedUser\(req\)/);
 });
+
+
+test("ATLAS Intelligence Network is wired to the authenticated multi-model council", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(server, /app\.post\("\/api\/intelligence\/council"/);
+  assert.match(server, /runModelCouncil/);
+  assert.match(server, /multiModelCouncil: getAvailableProviderOrder\(\)\.length >= 2/);
+  assert.match(app, /\/api\/intelligence\/council/);
+  assert.match(html, /id="useCouncil"/);
+});
