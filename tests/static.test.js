@@ -555,6 +555,7 @@ test("chat automatically falls back to the standard endpoint when streaming fail
 
 
 
+
 test("ATLAS NEXUS navigation assets are versioned and every workspace tab is reachable", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
@@ -568,7 +569,7 @@ test("ATLAS NEXUS navigation assets are versioned and every workspace tab is rea
   const navTabs = [...nexus.matchAll(/tabs:\[([^\]]+)\]/g)]
     .flatMap((match) => [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]));
   for (const tab of htmlTabs) {
-    assert.ok(navTabs.includes(tab), \`Navigation does not expose tab: \${tab}\`);
+    assert.ok(navTabs.includes(tab), "Navigation does not expose tab: " + tab);
   }
   assert.equal((css.match(/{/g) || []).length, (css.match(/}/g) || []).length, "NEXUS CSS braces must be balanced");
 });
