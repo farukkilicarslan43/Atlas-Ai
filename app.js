@@ -185,7 +185,6 @@ async function sendMessage() {
   form.append("agentMode", $("#mode")?.value === "team" ? "true" : "false");
   form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
   form.append("includeGmail", $("#useGmail")?.checked ? "true" : "false");
-  form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
   if ($("#chatModelProfile")?.value) form.append("modelProfileId", $("#chatModelProfile").value);
 
   if (file) form.append("file", file);
