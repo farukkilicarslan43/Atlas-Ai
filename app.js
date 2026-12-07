@@ -1055,6 +1055,12 @@ async function refreshApiCenter() {
   try {
     const me = await api("/api/auth/me");
     const user = me.user || me;
+    const accountRole = user.role === "developer" ? "Developer hesabı" : user.role === "admin" ? "Yönetici hesabı" : "Standart hesap";
+    setText("#profileUserLabel", user.username || "Hesabım");
+    setText("#profileRoleLabel", accountRole);
+    setText("#profileMenuName", user.username || "ATLAS hesabı");
+    setText("#profileMenuRole", accountRole);
+    document.querySelectorAll(".profileAvatar").forEach(el => { el.textContent = user.username ? user.username.slice(0,1).toUpperCase() : "A"; });
     setText("#authMessage", user.username ? `Giriş yapıldı: ${user.username}` : "Oturum açık.");
     if ($("#authLogout")) $("#authLogout").hidden = false;
     if ($("#apiAuthPanel")) $("#apiAuthPanel").classList.add("authenticated");
