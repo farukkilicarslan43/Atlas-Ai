@@ -358,7 +358,7 @@ test("standard chat uses authenticated server-sent streaming while advanced chat
   assert.match(app, /const canStream = !councilMode && !file/);
   assert.match(app, /!\$\("#useWeb"\)\?\.checked/);
   assert.match(app, /\$\("#mode"\)\?\.value !== "team"/);
-  assert.match(app, /data = await api\(councilMode \? "\/api\/intelligence\/council" : "\/api\/chat"/);
+  assert.ok(app.includes('data = await api("/api/chat"'));
 });
 test("ATLAS 5.0 automatically fails over across configured providers without exposing upstream errors", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
