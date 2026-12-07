@@ -193,11 +193,13 @@ async function sendMessage() {
       $("#mode")?.value !== "team";
     let data;
     let streamedVoice = false;
+    let streamedResponse = false;
     if (canStream) {
       streamedVoice = startStreamingSpeech();
       try {
         const answer = await streamChat(message, wait, streamedVoice ? queueStreamingSpeech : null);
         data = { answer };
+        streamedResponse = true;
         if (streamedVoice) finishStreamingSpeech();
       } catch (error) {
         if (streamedVoice) cancelStreamingSpeech();
@@ -217,7 +219,9 @@ async function sendMessage() {
     if (data.audit) add("04 · AUDITOR", data.audit);
 
     if (data.answer) {
-      add("ATLAS", data.answer);
+      // Streaming already rendered the complete answer inside the placeholder message.
+      // Only non-streaming requests need a new message node.
+      if (!streamedResponse) add("ATLAS", data.answer);
       lastAssistantText = data.answer;
       if (voiceMode && !streamedVoice) speakAssistant(data.answer);
     } else if (!data.plan && !data.build && !data.analysis && !data.audit) {
