@@ -185,6 +185,7 @@ async function sendMessage() {
   $("#prompt").value = "";
 
   const wait = add("ATLAS", "İsteğin işleniyor...");
+  wait?.classList.add("atlas-thinking");
 
   const councilMode = $("#useCouncil")?.checked === true;
 
@@ -259,6 +260,7 @@ async function sendMessage() {
     file = null;
     if ($("#file")) $("#file").value = "";
     setText("#fileInfo", "");
+    wait?.classList.remove("atlas-thinking");
     busy = false;
     $("#send").disabled = false;
   }
