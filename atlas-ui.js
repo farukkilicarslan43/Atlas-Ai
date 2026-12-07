@@ -113,7 +113,25 @@
       if(toggle){toggle.disabled=true;toggle.checked=false;}
     }
   }
-  async function loadAll() { await Promise.all([loadStatus(),loadUsage(),loadConversations(),loadProjectChoices(),loadIntegrations()]); }
+  async function loadAccount() {
+    try {
+      const d = await request('/api/auth/me');
+      const user = d.user || null;
+      const name = user?.username || 'Giriş yap';
+      const role = user?.role === 'developer' ? 'Developer hesabı' : user?.role === 'admin' ? 'Yönetici hesabı' : user ? 'Standart hesap' : 'Hesap ve oturum';
+      say('#profileUserLabel', name);
+      say('#profileRoleLabel', role);
+      say('#profileMenuName', user?.username || 'ATLAS hesabı');
+      say('#profileMenuRole', role);
+      const avatars = $('.profileAvatar');
+      avatars.forEach(el => { el.textContent = user?.username ? user.username.slice(0,1).toUpperCase() : 'A'; });
+    } catch {
+      say('#profileUserLabel', 'Hesabım');
+      say('#profileRoleLabel', 'Hesap bilgisi alınamadı');
+    }
+  }
+
+  async function loadAll() { await Promise.all([loadStatus(),loadUsage(),loadConversations(),loadProjectChoices(),loadIntegrations(),loadAccount()]); }
 
   // Add navigation actions without changing the established chat/studio handlers.
   $$('.nav').forEach(b => b.addEventListener('click', () => {
