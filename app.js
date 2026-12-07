@@ -69,6 +69,14 @@ async function status() {
   try {
     const data = await api("/api/status");
     const connected = data.status === "online" && data.engine === "ATLAS Core";
+    const councilToggle = $("#useCouncil");
+    if (councilToggle) {
+      const available = data.capabilities?.multiModelCouncil === true;
+      councilToggle.disabled = !available;
+      if (!available) councilToggle.checked = false;
+      const label = councilToggle.closest("label");
+      if (label) label.title = available ? "İstek en fazla üç yapılandırılmış sağlayıcıya gönderilir. Her sağlayıcının kendi kullanım ve gizlilik koşulları geçerlidir." : "Model Konseyi için en az iki AI sağlayıcısı yapılandırılmalı.";
+    }
 
     setText(
       "#connection",
