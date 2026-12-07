@@ -92,3 +92,10 @@ header.atlasTopbar{height:74px!important;padding:0 30px!important;display:flex!i
 @media(max-width:1050px){#chat .chatWorkspace{grid-template-columns:minmax(0,1fr) 235px;gap:12px}}
 @media(max-width:820px){#chat.view{padding:16px 12px 28px!important}#chat .chatWorkspace{grid-template-columns:1fr}.chatContextRail{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.chatContextRail .chatRailCard:last-child{grid-column:1/-1}.integrationGrid{grid-template-columns:1fr}}
 @media(max-width:560px){#chat .hero{padding:24px 19px!important;min-height:190px!important}#chat .hero h1{font-size:28px!important}.chatContextRail{grid-template-columns:1fr}.chatContextRail .chatRailCard:last-child{grid-column:auto}#chat .composeBottom{align-items:stretch!important;gap:10px!important}#chat #send{width:100%}.integrationCard{grid-template-columns:38px minmax(0,1fr);padding:16px}.integrationIcon{width:36px;height:36px}.integrationActions{grid-column:1/-1}}
+
+
+/* ATLAS INTELLIGENCE NETWORK */
+#chat .composeBottom .tool:has(#useCouncil){border-color:rgba(197,243,107,.32);background:rgba(197,243,107,.07)}
+#chat #useCouncil{accent-color:var(--v8-accent,#c5f36b)}
+#chat .composeBottom .tool:has(#useCouncil):focus-within{outline:2px solid rgba(197,243,107,.35);outline-offset:2px}
+@media(max-width:760px){#chat .composeBottom>div{display:flex;flex-wrap:wrap;gap:8px}}
