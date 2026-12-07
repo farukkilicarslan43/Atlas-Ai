@@ -517,3 +517,21 @@ test("ATLAS Intelligence Network is wired to the authenticated multi-model counc
   assert.match(app, /\/api\/intelligence\/council/);
   assert.match(html, /id="useCouncil"/);
 });
+
+
+test("Model Council route enforces authentication, plan gating, provider calls and usage accounting", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const start = server.indexOf('app.post("/api/intelligence/council"');
+  const end = server.indexOf("// CONVERSATIONS: persistent chat history", start);
+  const route = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Council route boundaries must exist");
+  assert.match(route, /requireLogin/);
+  assert.match(route, /requirePlanFeature\("multiAgent"\)/);
+  assert.match(route, /upload\.single\("file"\)/);
+  assert.match(route, /providerRequestSingle\(modelMessages,image,selectedRoute\.provider,selectedRoute\.model/);
+  assert.match(route, /providerRequest\(\[/);
+  assert.match(route, /await recordUserUsage\(/);
+  assert.match(route, /failedProviders:council\.failures/);
+  assert.match(route, /Model Konseyi isteği tamamlanamadı/);
+  assert.doesNotMatch(route, /res\.status\(500\)\.json\(\{success:false,error:error\.message/);
+});
