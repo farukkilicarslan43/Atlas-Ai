@@ -1563,7 +1563,7 @@ app.post("/api/chat/stream", requireLogin, requirePlanFeature(null), async (req,
     }
     const terms=[...new Set(message.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[])].slice(0,5);
     if(terms.length){
-      const clauses=terms.map((_,i)=>`(title ILIKE ${i+2} OR content ILIKE ${i+2})`).join(" OR ");
+      const clauses=terms.map((_,i)=>`(title ILIKE $${i+2} OR content ILIKE $${i+2})`).join(" OR ");
       const values=[req.session.user.id,...terms.map(t=>`%${t.slice(0,48)}%`)];
       const found=await query(`SELECT title,content,source_label FROM atlas_knowledge_entries WHERE user_id=$1 AND (${clauses}) ORDER BY updated_at DESC LIMIT 3`,values);
       if(found.rows.length) context+="\n\nUSER KNOWLEDGE:\n"+found.rows.map(x=>`TITLE: ${x.title}\nSOURCE: ${x.source_label||"User note"}\nCONTENT: ${x.content.slice(0,3000)}`).join("\n\n");
