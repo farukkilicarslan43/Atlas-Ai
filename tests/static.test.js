@@ -346,7 +346,7 @@ test("standard chat uses authenticated server-sent streaming while advanced chat
   assert.match(route, /streamOpenAICompatible/);
   assert.match(route, /recordUserUsage/);
   assert.match(app, /async function streamChat\(message, waitNode, onChunk = null\)/);
-  assert.match(app, /const canStream = !file/);
+  assert.match(app, /const canStream = !councilMode && !file/);
   assert.match(app, /!\$\("#useWeb"\)\?\.checked/);
   assert.match(app, /\$\("#mode"\)\?\.value !== "team"/);
   assert.match(app, /data = await api\("\/api\/chat"/);
