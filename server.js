@@ -241,10 +241,14 @@ function requirePlanFeature(feature) {
   return async (req, res, next) => {
     try {
       const sub = await getSubscription(req.session.user.id);
-      if (sub.status !== "active") return res.status(402).json({ success:false, code:"SUBSCRIPTION_INACTIVE", error:"Aboneliğin etkin değil." });
-      if (Number.isFinite(sub.details.monthlyRequests) && sub.usage >= sub.details.monthlyRequests) return res.status(429).json({ success:false, code:"PLAN_LIMIT_REACHED", error:`Aylık kullanım sınırına ulaştın. ${sub.details.name} paketinde aylık ${sub.details.monthlyRequests} istek bulunuyor.`, subscription:sub });
-      if (feature && !sub.details[feature]) return res.status(403).json({ success:false, code:"PLAN_UPGRADE_REQUIRED", error:"Bu özellik Plus veya üzeri pakette kullanılabilir.", requiredPlan:"plus", currentPlan:sub.plan });
-      req.atlasSubscription = sub;
+      const privileged = isPrivilegedUser(req);
+      if (!privileged && sub.status !== "active") return res.status(402).json({ success:false, code:"SUBSCRIPTION_INACTIVE", error:"Aboneliğin etkin değil." });
+      if (!privileged && Number.isFinite(sub.details.monthlyRequests) && sub.usage >= sub.details.monthlyRequests) return res.status(429).json({ success:false, code:"PLAN_LIMIT_REACHED", error:`Aylık kullanım sınırına ulaştın. ${sub.details.name} paketinde aylık ${sub.details.monthlyRequests} istek bulunuyor.`, subscription:sub });
+      if (!privileged && feature && !sub.details[feature]) return res.status(403).json({ success:false, code:"PLAN_UPGRADE_REQUIRED", error:"Bu özellik Plus veya üzeri pakette kullanılabilir.", requiredPlan:"plus", currentPlan:sub.plan });
+      req.atlasSubscription = privileged ? {
+        ...sub,
+        details: { ...sub.details, webResearch:true, multiAgent:true, apiAccess:true, projects:1000, agents:1000, fileMb:50 }
+      } : sub;
       next();
     } catch (error) { next(error); }
   };
@@ -1065,7 +1069,7 @@ app.post("/api/agents", requireLogin, async (req, res) => {
 
     const subscription = await getSubscription(req.session.user.id);
     const count = await query("SELECT COUNT(*)::int AS count FROM atlas_agents WHERE created_by=$1", [req.session.user.id]);
-    if (count.rows[0].count >= subscription.details.agents) {
+    if (!isPrivilegedUser(req) && count.rows[0].count >= subscription.details.agents) {
       return res.status(403).json({ success:false, code:"AGENT_LIMIT_REACHED", error:`${subscription.details.name} paketinde en fazla ${subscription.details.agents} özel ajan oluşturabilirsin.`, requiredPlan:"plus" });
     }
 
@@ -1211,7 +1215,7 @@ app.post("/api/projects", requireLogin, async (req, res) => {
   try {
     const subscription = await getSubscription(req.session.user.id);
     const count = await query("SELECT COUNT(*)::int AS count FROM atlas_projects WHERE user_id=$1", [req.session.user.id]);
-    if (count.rows[0].count >= subscription.details.projects) return res.status(403).json({success:false,code:"PROJECT_LIMIT_REACHED",error:`${subscription.details.name} paketinde en fazla ${subscription.details.projects} proje oluşturabilirsin.`,requiredPlan:"plus"});
+    if (!isPrivilegedUser(req) && count.rows[0].count >= subscription.details.projects) return res.status(403).json({success:false,code:"PROJECT_LIMIT_REACHED",error:`${subscription.details.name} paketinde en fazla ${subscription.details.projects} proje oluşturabilirsin.`,requiredPlan:"plus"});
     const name = cleanText(req.body.name, 120);
     if (!name) return res.status(400).json({ success: false, error: "Proje adı gerekli." });
 
