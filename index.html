@@ -4,83 +4,99 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070b13">
+  <meta name="theme-color" content="#0b1018">
+  <meta name="application-name" content="ATLAS AI">
   <meta name="description" content="ATLAS AI Advanced Multi-Agent Command Center">
-  <title>ATLAS AI · Unified Intelligence Platform</title>
-  <link rel="stylesheet" href="/style.css">
+  <title>ATLAS AI · Workspace</title>
+  <link rel="stylesheet" href="/style.css?v=5.0.2">
+  <link rel="stylesheet" href="/atlas-6.css?v=6.0.2">
+  <link rel="stylesheet" href="/atlas-7.css?v=7.0.0">
+  <link rel="stylesheet" href="/atlas-8.css?v=8.3.0">
   <link rel="stylesheet" href="/vendor/codemirror/lib/codemirror.css">
   <link rel="stylesheet" href="/vendor/codemirror/theme/dracula.css">
 </head>
 <body>
 
-<header>
+<header class="atlasTopbar">
   <button id="openMenu" class="mobileOnly menuToggle" type="button" aria-label="Menüyü aç">☰</button>
-  <div class="brand">
-    <div class="logo">A</div>
-    <div>
-      <b>ATLAS</b>
-      <small>ADVANCED INTELLIGENCE PLATFORM</small>
-    </div>
-  </div>
+  <div class="brand"><div class="logo"><span>A</span><i></i></div><div><b>ATLAS</b><small>INTELLIGENCE WORKSPACE</small></div></div>
+  <div class="topbarWorkspace"><span class="workspaceGlyph">W</span><span><small>ÇALIŞMA ALANI</small><b>Personal Workspace</b></span><span class="workspaceChevron">⌄</span></div>
   <div class="right">
-    <span id="connection" class="pill">Bağlantı kontrol ediliyor</span><button class="accountShortcut" data-go="apicenter" type="button">Hesap</button>
-    <button id="lang" type="button">TR</button>
+    <button id="commandSearch" class="commandSearch" type="button" aria-haspopup="dialog" aria-controls="commandPalette"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Sayfa veya araç ara</span><kbd>Ctrl K</kbd></button>
+    <span id="connection" class="pill"><i></i> Bağlantı kontrol ediliyor</span>
+    <div class="profileWrap"><button id="profileToggle" class="profileToggle" type="button" aria-expanded="false" aria-controls="profileMenu"><span class="profileAvatar">A</span><span class="profileIdentity"><b>Hesabım</b><small>Profil ve ayarlar</small></span><span class="workspaceChevron">⌄</span></button>
+      <div id="profileMenu" class="profileMenu" hidden><div class="profileMenuHead"><span class="profileAvatar">A</span><span><b>ATLAS hesabı</b><small>Hesap işlemleri</small></span></div><button type="button" data-go="apicenter">Hesap ve API merkezi <span>↗</span></button><button type="button" data-go="settings">Sistem ayarları <span>↗</span></button><button type="button" data-go="integrations">Bağlantılar <span>↗</span></button></div>
+    </div>
   </div>
 </header>
 
+<div id="commandPalette" class="commandPalette" role="dialog" aria-modal="true" aria-label="ATLAS komut menüsü" hidden><div class="commandPanel"><div class="commandInputWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="commandInput" type="search" placeholder="Bir sayfa veya araç ara..." autocomplete="off"><kbd>ESC</kbd></div><div class="commandCaption">HIZLI GEÇİŞ</div><div id="commandResults" class="commandResults"></div><div class="commandFoot"><span>↑ ↓ gezin</span><span>Enter aç</span><span>ESC kapat</span></div></div></div>
 <div class="layout">
-  <aside id="atlasSidebar">
-    <div class="sideTop"><div class="label">WORKSPACE</div><button id="closeMenu" class="mobileOnly" type="button" aria-label="Menüyü kapat">✕</button></div>
-    <button class="nav active" data-tab="dashboard">⌂　Genel Bakış</button>
-    <button class="nav" data-tab="chat">◈　AI Komuta Merkezi</button>
-    <button class="nav" data-tab="conversations">▤　Sohbet Geçmişi</button>
-    <button class="nav" data-tab="prompts">✎　Prompt Kütüphanesi</button>
-    <button class="nav" data-tab="knowledge">▧　Bilgi Kasası</button>
-    <button class="nav" data-tab="billing">✦　Abonelik & Planlar</button>
-    <div class="label gap">BUILD & AUTOMATE</div>
-    <button class="nav" data-tab="studio">✧　AI Studio / Ajanlar</button>
-    <button class="nav" data-tab="modelrouter">◈　Model Yönlendirici</button>
-    <button class="nav" data-tab="evaluations">▤　Prompt Değerlendirme</button>
-    <button class="nav" data-tab="teams">◉　Ajan Ekipleri</button>
-    <button class="nav" data-tab="workflows">⌘　İş Akışları</button>
-    <button class="nav" data-tab="automations">⚡　Otomasyon Stüdyosu</button>
-    <button class="nav" data-tab="marketplace">▦　Ajan Marketi</button>
-    <button class="nav" data-tab="projects">▣　Projeler</button>
-    <button class="nav" data-tab="memory">◌　Proje Hafızası</button>
-    <div class="label gap">INTELLIGENCE</div>
-    <button class="nav" data-tab="search">⌕　Araştırma Merkezi</button>
-    <button class="nav" data-tab="reports">▧　Araştırma Raporları</button>
-    <div class="label gap">DEVELOPER</div>
-    <button class="nav" data-tab="analytics">▥　Kullanım Analitiği</button>
-    <button class="nav" data-tab="apicenter">⌁　API Merkezi</button>
-    <button class="nav" data-tab="developer">⌘　Developer Lab</button>
-    <button class="nav" data-tab="codelab">⌗　Kod Denetimi</button>
-    <div class="label gap">SYSTEM</div>
-    <button class="nav" data-tab="admin">⚙　Yönetim Paneli</button>
-    <button class="nav" data-tab="settings">☷　Sistem Durumu & Ayarlar</button>
-    <div class="sidebarFoot">ATLAS AI PLATFORM<small>Unified workspace · v4.1</small></div>
-  </aside>
+  <aside id="atlasSidebar" class="atlasSidebar">
+  <div class="sideTop"><span class="sideCaption">WORKSPACE</span><button id="closeMenu" class="mobileOnly" type="button" aria-label="Menüyü kapat">✕</button></div>
+  <div class="sidebarSection"><div class="sidebarSectionTitle">ÇALIŞMA</div>
+    <button class="nav active" data-tab="dashboard"><svg class="navIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Genel Bakış</span><kbd>G</kbd></button>
+    <button class="nav" data-tab="chat"><svg class="navIcon" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg><span>AI Komuta Merkezi</span></button>
+    <button class="nav" data-tab="conversations"><svg class="navIcon" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 10h8M8 14h5"/></svg><span>Sohbet Geçmişi</span></button>
+    <button class="nav" data-tab="prompts"><svg class="navIcon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Prompt Kütüphanesi</span></button>
+    <button class="nav" data-tab="knowledge"><svg class="navIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg><span>Bilgi Kasası</span></button>
+  </div>
+  <div class="sidebarSection"><div class="sidebarSectionTitle">ÜRETİM VE OTOMASYON</div>
+    <button class="nav" data-tab="studio"><svg class="navIcon" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg><span>Ajan Stüdyosu</span></button>
+    <button class="nav" data-tab="teams"><svg class="navIcon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.9"/></svg><span>Ajan Ekipleri</span></button>
+    <button class="nav" data-tab="workflows"><svg class="navIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/></svg><span>İş Akışları</span></button>
+    <button class="nav" data-tab="automations"><svg class="navIcon" viewBox="0 0 24 24"><path d="m13 2-3 8h7l-6 12 2-9H6z"/></svg><span>Otomasyonlar</span></button>
+    <button class="nav" data-tab="projects"><svg class="navIcon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projeler</span></button>
+    <button class="nav" data-tab="memory"><svg class="navIcon" viewBox="0 0 24 24"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 1 7 3 3 0 0 0 5 2"/></svg><span>Proje Hafızası</span></button>
+    <button class="nav" data-tab="marketplace"><svg class="navIcon" viewBox="0 0 24 24"><path d="M3 9h18l-1.5-6h-15zM5 9v12h14V9"/></svg><span>Ajan Marketi</span></button>
+  </div>
+  <div class="sidebarSection"><div class="sidebarSectionTitle">ZEKÂ VE ARAŞTIRMA</div>
+    <button class="nav" data-tab="integrations"><svg class="navIcon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg><span>Bağlantılar</span></button>
+    <button class="nav" data-tab="search"><svg class="navIcon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Araştırma Merkezi</span></button>
+    <button class="nav" data-tab="reports"><svg class="navIcon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Araştırma Raporları</span></button>
+    <button class="nav" data-tab="evaluations"><svg class="navIcon" viewBox="0 0 24 24"><path d="M9 3h6M10 3v7l-5.5 9.2A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-2.8L14 10V3"/></svg><span>Prompt Değerlendirme</span></button>
+  </div>
+  <div class="sidebarSection"><div class="sidebarSectionTitle">GELİŞTİRİCİ</div>
+    <button class="nav" data-tab="modelrouter"><svg class="navIcon" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h4a5 5 0 0 1 5 5v4"/></svg><span>Model Yönlendirici</span></button>
+    <button class="nav" data-tab="analytics"><svg class="navIcon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg><span>Kullanım Analitiği</span></button>
+    <button class="nav" data-tab="apicenter"><svg class="navIcon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg><span>API Merkezi</span></button>
+    <button class="nav" data-tab="developer"><svg class="navIcon" viewBox="0 0 24 24"><path d="M4 17 10 11 4 5M12 19h8"/><rect x="2" y="2" width="20" height="20" rx="2"/></svg><span>Developer Lab</span></button>
+    <button class="nav" data-tab="codelab"><svg class="navIcon" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14 4l-4 16"/></svg><span>Kod Denetimi</span></button>
+  </div>
+  <div class="sidebarSection"><div class="sidebarSectionTitle">YÖNETİM</div>
+    <button class="nav" data-tab="admin"><svg class="navIcon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/></svg><span>Yönetim Paneli</span></button>
+    <button class="nav" data-tab="billing"><svg class="navIcon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Abonelik ve Planlar</span></button>
+    <button class="nav" data-tab="settings"><svg class="navIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 1.5 1.2-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8 1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9z"/></svg><span>Sistem Ayarları</span></button>
+  </div>
+  <div class="sidebarBottom"><div class="sidebarStatus"><i></i><span>ATLAS sistemi</span><b>Aktif</b></div><div class="sidebarFoot">ATLAS AI <small>Unified workspace · v8.2</small></div></div>
+</aside>
 
   <main>
-    <section id="dashboard" class="view active">
-      <div class="dashboardWelcome"><div><div class="eyebrow">ATLAS INTELLIGENCE PLATFORM</div><h1>Kontrol merkezi<span>.</span></h1><p>Tüm çalışma alanın, ajanların ve geliştirici araçların tek yerde.</p></div><div class="liveStatus"><i></i><span id="dashStatus">Sistem kontrol ediliyor</span></div></div>
-      <div class="metricGrid">
-        <div class="metricCard"><small>AKTİF SAĞLAYICI</small><b id="dashProvider">—</b><span id="dashModel">Model bilgisi alınıyor</span></div>
-        <div class="metricCard"><small>UZMAN AJANLAR</small><b id="dashAgents">—</b><span>Hazır ajan altyapısı</span></div>
-        <div class="metricCard"><small>API İSTEKLERİ</small><b id="dashRequests">—</b><span>Hesap kullanım toplamı</span></div>
-        <div class="metricCard"><small>VERİTABANI</small><b id="dashDatabase">—</b><span>Bağlantı durumu</span></div>
+    <section id="dashboard" class="view active dashboardView">
+  <div class="dashboardHeading"><div><div class="eyebrow">PAZARTESİ · ÇALIŞMA ALANI</div><h1>Kontrol Merkezi</h1><p>Bugün ne üzerinde çalışıyoruz?</p></div><div class="dashboardHeadingActions"><span class="atlasLive"><i></i><span id="dashStatus">Sistem kontrol ediliyor</span></span><button class="dashboardNewButton" data-go="chat">＋ Yeni sohbet</button></div></div>
+  <div class="dashboardGrid">
+    <div class="dashboardMainColumn">
+      <div class="dashboardWelcome"><div class="welcomeCopy"><span class="welcomeEyebrow">ATLAS INTELLIGENCE WORKSPACE</span><h2>Fikirlerini<br>gerçeğe dönüştür.</h2><p>Yapay zekâ modellerini, uzman ajanları ve projelerini tek bir merkezden yönet.</p><div class="welcomeActions"><button class="welcomePrimary" data-go="chat">ATLAS ile konuş <span>↗</span></button><button class="welcomeSecondary" data-go="studio">Ajan oluştur</button></div></div><div class="welcomeGraphic" aria-hidden="true"><div class="graphicRing ringA"></div><div class="graphicRing ringB"></div><div class="graphicCore">A<span>CORE</span></div><i class="graphicDot dotA"></i><i class="graphicDot dotB"></i><i class="graphicDot dotC"></i></div><div class="welcomeFooter"><span>01 / THINK</span><span>02 / BUILD</span><span>03 / AUTOMATE</span></div></div>
+      <div class="dashboardSectionHead"><div><span>ÇALIŞMA ALANI</span><h2>Hızlı erişim</h2></div><button data-go="settings">Platform ayarları ↗</button></div>
+      <div class="workspaceTiles">
+        <button class="workspaceTile tileChat" data-go="chat"><span class="tileIcon">◉</span><span class="tileMeta">AI / CONVERSATION</span><b>AI Komuta Merkezi</b><small>Modellerle konuş, dosya analiz et ve görevleri yürüt.</small><span class="tileOpen">Çalışma alanını aç ↗</span></button>
+        <button class="workspaceTile" data-go="studio"><span class="tileIcon">✳</span><span class="tileMeta">AGENT / CREATE</span><b>Ajan Stüdyosu</b><small>Uzman ajanlar oluştur ve yönet.</small><span class="tileOpen">Stüdyoya git ↗</span></button>
+        <button class="workspaceTile" data-go="projects"><span class="tileIcon">▤</span><span class="tileMeta">PROJECT / BUILD</span><b>Projeler</b><small>Dosyalarını ve geliştirme süreçlerini yönet.</small><span class="tileOpen">Projeleri aç ↗</span></button>
+        <button class="workspaceTile" data-go="search"><span class="tileIcon">⌕</span><span class="tileMeta">RESEARCH / DISCOVER</span><b>Araştırma Merkezi</b><small>Kaynakları incele ve rapor oluştur.</small><span class="tileOpen">Araştırmaya başla ↗</span></button>
       </div>
-      <div class="dashboardGrid"><div class="panel"><div class="panelTitle"><h3>Hızlı erişim</h3><span>WORKSPACE</span></div><div class="quickGrid">
-        <button data-go="chat"><b>◈</b><strong>Yeni sohbet</strong><small>ATLAS ile çalışmaya başla</small></button>
-        <button data-go="studio"><b>✧</b><strong>Ajan oluştur</strong><small>Uzman AI ajanlarını yönet</small></button>
-        <button data-go="projects"><b>▣</b><strong>Proje oluştur</strong><small>Dosyalarını ve görevlerini düzenle</small></button>
-        <button data-go="apicenter"><b>⌁</b><strong>API anahtarları</strong><small>ATLAS API erişimini yönet</small></button>
-        <button data-go="search"><b>⌕</b><strong>Araştırma yap</strong><small>Web araştırma alanını aç</small></button>
-        <button data-go="developer"><b>⌘</b><strong>Developer Lab</strong><small>API dokümanı ve araçlar</small></button>
-      </div></div><div class="panel"><div class="panelTitle"><h3>Son sohbetler</h3><button class="subtleBtn" data-go="conversations">Tümünü gör ↗</button></div><div id="dashRecent" class="simpleList">Sohbetler için giriş yap.</div></div></div>
-      <div class="panel"><div class="panelTitle"><h3>Platform modülleri</h3><span>MODULES</span></div><div class="moduleChips"><span>AI Chat</span><span>Multi-Agent</span><span>Projects</span><span>Research</span><span>API Gateway</span><span>Usage Analytics</span><span>Workflows</span><span>Developer Tools</span><span>Persistent Memory</span></div></div>
-    </section>
-
+      <div class="dashboardSectionHead"><div><span>SON ETKİNLİK</span><h2>Son sohbetler</h2></div><button data-go="conversations">Tüm geçmişi gör ↗</button></div>
+      <div class="dashboardRecent" id="dashRecent">Sohbetler için giriş yap.</div>
+    </div>
+    <aside class="dashboardRail">
+      <div class="railCard systemRail"><div class="railCardHead"><div><span>SİSTEM</span><h3>Platform durumu</h3></div><span class="railLiveDot"></span></div>
+        <div class="systemOverview"><span>AI motoru</span><b id="dashProvider">ATLAS Core</b><small id="dashModel">Akıllı model yönlendirme</small></div>
+        <div class="railMetric"><span>Uzman ajanlar</span><b id="dashAgents">—</b></div><div class="railMetric"><span>API istekleri</span><b id="dashRequests">—</b></div><div class="railMetric"><span>Veritabanı</span><b id="dashDatabase">—</b></div><button class="railLink" data-go="analytics">Kullanım analitiği ↗</button>
+      </div>
+      <div class="railCard"><div class="railCardHead"><div><span>MODÜLLER</span><h3>ATLAS ekosistemi</h3></div><span class="moduleNumber">09</span></div><div class="moduleDirectory"><button data-go="chat">AI Chat <span>↗</span></button><button data-go="studio">Multi-Agent <span>↗</span></button><button data-go="projects">Projects <span>↗</span></button><button data-go="search">Research <span>↗</span></button><button data-go="apicenter">API Gateway <span>↗</span></button><button data-go="analytics">Analytics <span>↗</span></button><button data-go="workflows">Workflows <span>↗</span></button><button data-go="developer">Developer Tools <span>↗</span></button><button data-go="memory">Memory <span>↗</span></button></div></div>
+      <div class="railCard helpRail"><span>ATLAS / QUICK TIP</span><p>İstediğin araca klavyeden ulaşmak için <kbd>Ctrl</kbd> + <kbd>K</kbd> kısayolunu kullan.</p><button class="railLink" id="railCommandOpen">Komut menüsünü aç ↗</button></div>
+    </aside>
+  </div>
+</section>
 
     <section id="prompts" class="view">
       <div class="pageHead"><div><div class="eyebrow">PROMPT ENGINEERING</div><h2>Prompt kütüphanesi</h2><p>Tekrar kullandığın talimatları sakla, kategorilere ayır ve tek dokunuşla kopyala.</p></div><button id="refreshPrompts">↻ Yenile</button></div>
@@ -96,6 +112,17 @@
       <div class="panel"><div class="panelTitle"><h3>Günlük istek hacmi</h3><span>REQUESTS / DAY</span></div><div id="analyticsChart" class="barChart"><p>Analitik verisi yükleniyor...</p></div></div><div class="panel"><div class="panelTitle"><h3>Model kırılımı</h3><span>PROVIDER / MODEL</span></div><div id="analyticsModelsList" class="workspaceList">Yükleniyor...</div></div>
     </section>
 
+    <section id="integrations" class="view">
+      <div class="pageHead"><div><div class="eyebrow">CONNECTED WORKSPACE</div><h2>Hesap bağlantıları</h2><p>ATLAS'ın kullanabileceği harici servisleri açık izinlerle yönet.</p></div></div>
+      <div class="integrationGrid">
+        <article class="integrationCard">
+          <div class="integrationIcon">G</div><div class="integrationCopy"><span class="eyebrow">GOOGLE WORKSPACE</span><h3>Gmail</h3><p>Son gelen e-postalarını ATLAS sohbetlerinde bağlam olarak kullan. Bağlantı salt okunurdur; e-posta gönderme, silme veya değiştirme izni verilmez.</p><div id="gmailConnectionStatus" class="integrationStatus">Bağlantı durumu kontrol ediliyor…</div></div>
+          <div class="integrationActions"><button id="connectGmail" class="primaryBtn" type="button">Google hesabını bağla</button><button id="disconnectGmail" type="button" hidden>Bağlantıyı kes</button></div>
+        </article>
+        <div class="panel integrationSecurity"><h3>Güvenlik ve izinler</h3><ul><li>Google OAuth üzerinden kendi hesabınla onay verirsin.</li><li>Yalnızca Gmail okuma izni istenir.</li><li>Yenileme anahtarı sunucuda şifreli saklanır.</li><li>Gmail içeriği yalnızca sohbette “Gmail bağlamı” seçildiğinde modele gönderilir.</li><li>Bağlantıyı istediğin zaman buradan kesebilirsin.</li></ul><small>Bağlantı için Google Cloud OAuth istemcisi ve ATLAS sunucu anahtarlarının yapılandırılması gerekir.</small></div>
+      </div>
+    </section>
+
     <section id="billing" class="view">
       <div class="pageHead billingHead"><div><div class="eyebrow">ATLAS MEMBERSHIP</div><h2>Abonelik ve planlar</h2><p>Kullanımını yönet, ihtiyacına uygun paketi seç.</p></div><div id="billingCurrent" class="currentPlan">Abonelik bilgisi yükleniyor…</div></div>
       <div class="billingUsage panel"><div><small>BU AYKİ KULLANIM</small><b id="billingUsageText">—</b><span id="billingUsageSub">Giriş yapman gerekiyor.</span></div><div class="usageTrack"><i id="billingUsageBar"></i></div></div>
@@ -106,40 +133,43 @@
     </section>
 
     <section id="chat" class="view">
+      <div class="chatWorkspace"><div class="chatMain">
       <div class="hero">
         <div class="orb">A</div>
-        <div class="eyebrow">YOUR PERSONAL AI COMMAND CENTER</div>
-        <h1>Build beyond <em>limits.</em></h1>
-        <p>Planla. Araştır. Üret. Analiz et. Denetle.</p>
+        <div class="eyebrow">ATLAS / AI KOMUTA MERKEZİ</div>
+        <h1>Nasıl yardımcı olabilirim?</h1>
+        <p>Bir görev ver. ATLAS planlasın, analiz etsin ve üretsin.</p>
         <div class="chips">
           <button data-prompt="Bir mobil uygulama geliştir. Önce mimariyi planla, sonra dosyaları üret ve denetle.">Mobil uygulama geliştir ↗</button>
           <button data-prompt="Profesyonel bir web sitesi projesi oluştur. Tasarım, sayfalar ve dosya yapısını hazırla.">Web sitesi oluştur ↗</button>
           <button data-prompt="Yüklediğim dosyayı ayrıntılı analiz et ve sonuçları özetle.">Dosya analiz et ↗</button>
         </div>
       </div>
-
       <div id="messages" class="messages"></div>
       <div class="composer">
         <div id="fileInfo"></div>
-        <textarea id="prompt" placeholder="ATLAS'a görevini yaz..." rows="3"></textarea>
+        <textarea id="prompt" placeholder="Bir görev yaz veya ATLAS'a soru sor..." rows="3"></textarea>
         <div class="composeBottom">
           <div>
             <label class="tool" for="file">＋ Dosya</label>
             <input id="file" type="file" accept="image/*,.pdf,.txt,.md,.js,.jsx,.ts,.tsx,.json,.css,.html,.py">
-            <button class="tool" id="voice" type="button" aria-pressed="false">◉ Sesli sohbeti başlat</button>
+            <button class="tool" id="voice" type="button" aria-pressed="false">◉ Sesli sohbet</button>
             <button class="tool" id="speakLast" type="button" title="Son ATLAS yanıtını seslendir">🔊 Yanıtı dinle</button>
             <span id="voiceStatus" class="voiceStatus" role="status" aria-live="polite">Sesli mod kapalı</span>
             <select id="chatModelProfile" title="Kullanılacak model profili"><option value="">Varsayılan model</option></select>
-            <select id="mode">
-              <option value="team">Ajan takımı</option>
-              <option value="quick">Hızlı yanıt</option>
-            </select>
+            <select id="mode"><option value="quick" selected>Hızlı sohbet</option><option value="team">Ajan takımı · Plus</option></select>
             <label class="tool"><input type="checkbox" id="useWeb"> Web araştırması</label>
+            <label class="tool" title="Bağlı Gmail hesabından en fazla beş son gelen e-posta bağlama eklenir."><input type="checkbox" id="useGmail" disabled> Gmail bağlamı</label>
           </div>
-          <button id="send" type="button">Görevi başlat ↑</button>
+          <button id="send" type="button">Gönder ↑</button>
         </div>
       </div>
-      <div class="hint">ATLAS AI PLATFORM · Çoklu ajan sistemi · Kod denetimi kodu çalıştırmaz.</div>
+      <div class="hint">ATLAS AI · Çoklu ajan sistemi · Sesli çalışma alanı · Kod denetimi kodu çalıştırmaz.</div>
+      </div><aside class="chatContextRail">
+        <div class="chatRailCard"><span class="chatRailEyebrow">WORKSPACE</span><h3>Çalışma modu</h3><p>Günlük konuşmalar hızlı modda çalışır. Uzman ajan takımını gerektiğinde kendin seçebilirsin.</p><button class="chatRailButton" data-go="studio">Ajan stüdyosunu aç ↗</button></div>
+        <div class="chatRailCard"><span class="chatRailEyebrow">CONNECTED DATA</span><h3>Gmail bağlantısı</h3><div class="chatRailStatus"><i></i><span id="gmailRailStatus">Bağlantı kontrol ediliyor</span></div><p>Gmail bağlamı yalnızca sen açtığında sohbete eklenir.</p><button class="chatRailButton" data-go="integrations">Bağlantıları yönet ↗</button></div>
+        <div class="chatRailCard"><span class="chatRailEyebrow">TOOLS</span><h3>Bu çalışma alanında</h3><div class="chatToolList"><span>Dosya ve belge analizi</span><span>Model profilleri ve yönlendirme</span><span>Tarayıcı tabanlı sesli sohbet</span><span>İsteğe bağlı Gmail bağlamı</span></div></div>
+      </aside></div>
     </section>
 
     <!-- AI STUDIO -->
@@ -278,7 +308,7 @@
 
     <section id="automations" class="view">
       <div class="pageHead"><div><div class="eyebrow">ATLAS AUTOMATION ENGINE</div><h2>Otomasyon Stüdyosu</h2><p>Tekrarlanan işleri talimatlara dönüştür, tek çalıştırmayla AI iş akışına çevir ve geçmiş sonuçları sakla.</p></div><button id="refreshAutomations">↻ Yenile</button></div>
-      <div class="workspaceSplit"><div class="panel"><h3>Yeni otomasyon</h3><label>Otomasyon adı</label><input id="automationName" maxlength="100" placeholder="Örn. Haftalık proje özeti"><label>Açıklama</label><input id="automationDescription" maxlength="500" placeholder="Ne işe yaradığını açıkla"><label>Çalışma talimatları</label><textarea id="automationInstructions" rows="8" maxlength="12000" placeholder="ATLAS'ın her çalıştırmada izleyeceği adımları yaz..."></textarea><button id="saveAutomation" class="primaryBtn">Otomasyonu kaydet</button><small id="automationMessage" class="formMessage"></small></div><div class="panel"><div class="panelTitle"><h3>Otomasyonların</h3><span>MANUAL RUN</span></div><div id="automationList" class="workspaceList">Giriş yapınca otomasyonların görünür.</div></div></div>
+      <div class="workspaceSplit"><div class="panel"><h3>Yeni otomasyon</h3><label>Otomasyon adı</label><input id="automationName" maxlength="100" placeholder="Örn. Haftalık proje özeti"><label>Açıklama</label><input id="automationDescription" maxlength="500" placeholder="Ne işe yaradığını açıkla"><label>Çalışma talimatları</label><textarea id="automationInstructions" rows="8" maxlength="12000" placeholder="ATLAS'ın her çalıştırmada izleyeceği adımları yaz..."></textarea><label>Çalışma biçimi</label><select id="automationTrigger"><option value="manual">Yalnızca ben çalıştırınca</option><option value="interval">Otomatik zamanlama</option></select><label id="automationIntervalLabel" hidden>Tekrarlama aralığı</label><select id="automationInterval" hidden><option value="15">Her 15 dakikada</option><option value="60" selected>Her saat</option><option value="360">Her 6 saatte</option><option value="1440">Her gün</option><option value="10080">Her 7 günde</option></select><small class="hint">Zamanlanmış görevler, sunucu çevrimiçi olduğunda çalışır. En kısa aralık 15 dakikadır.</small><button id="saveAutomation" class="primaryBtn">Otomasyonu kaydet</button><small id="automationMessage" class="formMessage"></small></div><div class="panel"><div class="panelTitle"><h3>Otomasyonların</h3><span>MANUAL + SCHEDULED</span></div><div id="automationList" class="workspaceList">Giriş yapınca otomasyonların görünür.</div></div></div>
       <div class="panel"><h3>Çalıştırma çıktısı</h3><textarea id="automationInput" rows="3" placeholder="Bu çalıştırmaya özel girdi veya bağlam..."></textarea><pre id="automationOutput" class="apiCode">Bir otomasyon çalıştırdığında sonuç burada görünür.</pre></div>
     </section>
     <section id="marketplace" class="view"><div class="pageHead"><div><div class="eyebrow">SPECIALIST AGENT CATALOG</div><h2>Ajan Marketi</h2><p>Hazır uzman profillerini incele ve kendi ajan kütüphanene ekle.</p></div></div><div id="agentMarketplace" class="moduleCatalog"></div><p class="authHint">Market şablonları başlangıç talimatlarıdır. Ajanlar kendi API anahtarlarıyla ve mevcut sağlayıcı yapılandırmanla çalışır.</p></section>

@@ -69,3 +69,17 @@ Bu sürüm prompt kütüphanesi, kişisel bilgi kasası ve kullanım analitiği 
 ### Yerel arayüz varlıkları
 
 `vendor/` altında CodeMirror 5, Plotly.js ve Noto fontları yerel olarak paketlenmiştir. Bu dosyalar editör ve grafik işlevleri için kullanılır; yalnızca arşiv boyutunu artırmak için eklenmiş boş veya tekrarlı içerik değildir.
+
+
+## ATLAS 5.0 Preview
+
+Bu geliştirme dalı, 4.2 tabanını koruyan bir önizleme dalıdır. Arayüzde sağlayıcı markaları yerine ATLAS motor durumu gösterilir. Free / Plus / Pro / Business paketlerinde uygulama kaynaklı aylık mesaj sayacı kaldırılmıştır; gerçek hız ve kullanılabilirlik yine sunucu kapasitesi, sağlayıcı kotası, sağlayıcı ücretleri ve güvenlik katmanlarıyla sınırlıdır. Genel API istek koruması `ATLAS_API_RATE_LIMIT` değişkeniyle dakikada ayarlanabilir (varsayılan 1200; güvenlik için üst sınır 6000).
+
+Sesli sohbet bu sürümde tarayıcının Web Speech API yeteneklerini kullanır. Mikrofonla konuşmayı yazıya çevirme ve ATLAS yanıtını seslendirme, tarayıcı ve dil desteğine bağlıdır; bu özellik henüz gerçek zamanlı sunucu tabanlı ses modeli değildir. Kartlı ödeme, otomatik tahsilat, görsel üretimi ve güvenli kod çalıştırma bu önizlemede etkin değildir.
+
+Önizleme dalı: `atlas-ai-5.0-preview`. Ana dal ve 4.1/4.2 yedekleri değiştirilmemiştir.
+
+
+## ATLAS AI 6.0
+
+ATLAS 6.0 adds a PostgreSQL-backed scheduled automation engine to Automation Studio. Interval jobs can be configured from 15 minutes up to 7 days. The worker uses row-level locking to coordinate multiple application replicas and persists next-run timestamps and run history. Scheduled runs require a configured AI provider and the app to be online. See `docs/OPERATIONS_TR.md` for worker settings.

@@ -54,7 +54,7 @@ test("API routes are present in server source", () => {
 
 test("all browser assets are served", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  for (const asset of ["/app.js", "/style.css", "/atlas-ui.js"])
+  for (const asset of ["/app.js", "/style.css", "/atlas-6.css", "/atlas-7.css", "/atlas-8.css", "/atlas-ui.js", "/workspace.js", "/automation.js", "/developer.js", "/billing.js", "/platform.js", "/ide.js"])
     assert.ok(
       server.includes(`app.get(\"${asset}\"`),
       `Missing asset route ${asset}`
@@ -121,7 +121,7 @@ test("admin subscription review is role protected", () => {
   const route = server.slice(
     server.indexOf('app.post("/api/admin/subscription-requests/:id/review"')
   );
-  assert.match(route, /req\.session\.user\.role!=="admin"/);
+  assert.match(route, /isPrivilegedUser\(req\)/);
   assert.match(route, /\["approved","rejected"\]/);
 });
 
@@ -153,7 +153,11 @@ test("capabilities endpoint reports configured integrations honestly", () => {
   assert.match(server, /app\.get\("\/api\/capabilities"/);
   assert.match(server, /automaticPayments: false/);
   assert.match(server, /webhookDeliveryWorker: false/);
-  assert.match(server, /configuredProviders/);
+  assert.match(server, /modelRouting: true/);
+  assert.doesNotMatch(server.slice(server.indexOf("function getPublicCapabilities()"), server.indexOf('app.get("/api/capabilities"')), /configuredProviders|providers,/);
+  assert.match(server, /monthlyRequests: null/);
+  assert.match(server, /Number\.isFinite\(sub\.details\.monthlyRequests\)/);
+  assert.match(server, /ATLAS_API_RATE_LIMIT/);
 });
 
 test("3.1 workspace modules are wired end-to-end", () => {
@@ -207,7 +211,7 @@ test("voice conversation uses browser speech recognition and speech synthesis", 
     /SpeechRecognition\s*\|\|\s*window\.webkitSpeechRecognition/
   );
   assert.match(app, /SpeechSynthesisUtterance/);
-  assert.match(app, /if \(voiceMode\) speakAssistant\(data\.answer\)/);
+  assert.match(app, /if \(voiceMode && !streamedVoice\) speakAssistant\(data\.answer\)/);
   assert.match(html, /Yanıtı dinle/);
   assert.match(html, /id="voiceStatus"/);
 });
@@ -318,4 +322,186 @@ test("local developer editor and interactive analytics libraries are bundled", (
   assert.match(html, /vendor\/codemirror\/lib\/codemirror.js/);
   assert.match(html, /vendor\/plotly\/plotly.min.js/);
   assert.match(server, /express\.static\(path\.join\(__dirname, "vendor"\)/);
+});
+
+
+test("voice mode queues spoken sentences while streamed text arrives", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.match(app, /function startStreamingSpeech\(\)/);
+  assert.match(app, /function queueStreamingSpeech\(text\)/);
+  assert.match(app, /function speakNextStreamingChunk\(\)/);
+  assert.match(app, /function finishStreamingSpeech\(\)/);
+  assert.match(app, /onChunk\(delta\)/);
+  assert.match(app, /streamedVoice \? queueStreamingSpeech : null/);
+  assert.match(app, /if \(voiceMode && !streamedVoice\) speakAssistant/);
+});
+test("standard chat uses authenticated server-sent streaming while advanced chat keeps the full endpoint", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const start = server.indexOf('app.post("/api/chat/stream"');
+  const end = server.indexOf("// CONVERSATIONS: persistent chat history", start);
+  const route = server.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /requireLogin, requirePlanFeature\(null\)/);
+  assert.match(route, /streamOpenAICompatible/);
+  assert.match(route, /recordUserUsage/);
+  assert.match(app, /async function streamChat\(message, waitNode, onChunk = null\)/);
+  assert.match(app, /const canStream = !file/);
+  assert.match(app, /!\$\("#useWeb"\)\?\.checked/);
+  assert.match(app, /\$\("#mode"\)\?\.value !== "team"/);
+  assert.match(app, /data = await api\("\/api\/chat"/);
+});
+test("ATLAS 5.0 automatically fails over across configured providers without exposing upstream errors", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /function getAvailableProviderOrder\(preferredProvider = null\)/);
+  assert.match(server, /groq: Boolean\(CONFIG\.groqKey\)/);
+  assert.match(server, /openai: Boolean\(CONFIG\.openaiKey\)/);
+  assert.match(server, /gemini: Boolean\(CONFIG\.geminiKey\)/);
+  assert.match(server, /anthropic: Boolean\(CONFIG\.anthropicKey\)/);
+  assert.match(server, /ATLAS_PROVIDER_FALLBACKS/);
+  assert.match(server, /ATLAS şu anda yanıt üretemiyor/);
+  assert.match(server, /console\.warn\("\[ATLAS routing\] Provider attempt failed:/);
+});
+
+test("model profiles can fail over when their preferred provider is unavailable", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const profileStart = server.indexOf("const selectedProfile = req.body.modelProfileId");
+  const profileEnd = server.indexOf("let fileText", profileStart);
+  const profileRoute = server.slice(profileStart, profileEnd);
+  assert.match(profileRoute, /routeOptions = \{ provider: selectedProfile\.rows\[0\]\.provider/);
+  assert.match(server, /If this profile provider is unavailable, the router may safely fall back/);
+  assert.doesNotMatch(profileRoute, /configuredKeys\[routeOptions\.provider\]/);
+});
+
+test("chat API never exposes upstream provider errors to end users", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const start = server.indexOf('app.post("/api/chat",');
+  const end = server.indexOf("// CONVERSATIONS: persistent chat history", start);
+  const route = server.slice(start, end);
+  assert.match(route, /console\.error\("\[ATLAS chat\] Request failed:"/);
+  assert.match(route, /ATLAS şu anda yanıt üretemiyor\. Bağlantılarını ve servis durumunu kontrol edip tekrar dene\./);
+  assert.doesNotMatch(route, /error: error\.message/);
+});
+test("ATLAS 5.0 public status hides upstream provider brands", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "atlas-ui.js"), "utf8");
+  const status = server.slice(server.indexOf('app.get("/api/status"'), server.indexOf("// AGENTS", server.indexOf('app.get("/api/status"')));
+  assert.doesNotMatch(status, /provider: CONFIG\.provider|model: getModel\(\)/);
+  assert.match(status, /engine: "ATLAS Core"/);
+  assert.match(app, /ATLAS · Çevrimiçi/);
+  assert.match(app, /data\.status === "online" && data\.engine === "ATLAS Core"/);
+  assert.match(ui, /ATLAS Core/);
+});
+
+test("ATLAS 5.0 has a non-destructive premium design layer and voice controls", () => {
+  const css = fs.readFileSync(path.join(root, "style.css"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.match(css, /ATLAS AI 5\.0 PREVIEW/);
+  assert.match(html, /id="voice"/);
+  assert.match(html, /id="speakLast"/);
+  assert.match(app, /SpeechRecognition/);
+  assert.match(app, /speechSynthesis/);
+});
+
+test("ATLAS 6.0 scheduled automation worker uses durable PostgreSQL claims", () => {
+  const worker = fs.readFileSync(path.join(root, "automation-worker.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  assert.match(worker, /FOR UPDATE SKIP LOCKED/);
+  assert.match(worker, /next_run_at/);
+  assert.match(worker, /atlas_automation_runs/);
+  assert.match(server, /createAutomationWorker/);
+  assert.match(server, /automationWorker\.start\(\)/);
+  assert.match(server, /scheduledAutomations: true/);
+  assert.match(fs.readFileSync(path.join(root, "package.json"), "utf8"), /"version": "6.1.0"/);
+  assert.match(server, /schedule_interval_minutes/);
+  assert.match(schema, /idx_atlas_automations_due/);
+  assert.match(schema, /BETWEEN 15 AND 10080/);
+});
+
+
+test("ATLAS 6.1 durable task queue is integrated with ownership, retries and run history", () => {
+  const worker = fs.readFileSync(path.join(root, "task-worker.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const pkg = fs.readFileSync(path.join(root, "package.json"), "utf8");
+  assert.match(worker, /FOR UPDATE OF t SKIP LOCKED/);
+  assert.match(worker, /atlas_task_runs/);
+  assert.match(worker, /attempt_count<job.max_attempts/);
+  assert.match(worker, /retry\?"queued":"failed"/);
+  assert.match(worker, /status='running'/);
+  assert.match(server, /createTaskWorker/);
+  assert.match(server, /taskWorker.start\(\)/);
+  for (const route of [
+    "/api/workflows/:id/queue",
+    "/api/workflows/:id/runs",
+    "/api/workflows/:id/retry",
+  ]) assert.ok(server.includes(route), `Missing ${route}`);
+  assert.match(server, /durableTaskQueue: true/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS atlas_task_runs/);
+  assert.match(schema, /idx_atlas_tasks_queue/);
+  assert.match(pkg, /"version": "6.1.0"/);
+  assert.match(pkg, /node --check task-worker.js/);
+});
+
+
+test("ATLAS 7.0 premium design system is loaded globally and remains responsive", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "atlas-7.css"), "utf8");
+  assert.match(html, /atlas-7\.css\?v=7\.0\.0/);
+  assert.match(css, /aside#atlasSidebar/);
+  assert.match(css, /\.atlasHero/);
+  assert.match(css, /\.composer/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /:focus-visible/);
+});
+
+
+test("ATLAS 8.0 rebuilds dashboard and chat structure without removing existing modules", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "atlas-8.css"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.ok(html.includes("/atlas-8.css?v=8.3.0"));
+  assert.ok(html.includes('id="commandPalette"'));
+  assert.ok(html.includes('id="commandSearch"'));
+  assert.ok(!html.includes('id="lang"'));
+  for (const id of ["dashRecent", "dashProvider", "messages", "prompt", "send", "studio", "modelrouter", "workflows", "automations", "apicenter", "settings"])
+    assert.ok(html.includes('id="' + id + '"'), "Missing preserved UI element: " + id);
+  assert.ok(css.includes("--v8-accent:#c5f36b"));
+  assert.ok(css.includes("#chat .composer"));
+  assert.ok(css.includes(".studioGrid"));
+  assert.ok(css.includes("@media(max-width:760px)"));
+  assert.ok(css.includes(".commandPalette"));
+  assert.ok(css.includes(".navGroup.collapsed"));
+  assert.ok(server.includes('app.get("/atlas-8.css"'));
+});
+
+
+test("ATLAS chat defaults to quick mode so free users can chat without Plus", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.ok(html.includes('<option value="quick" selected>Hızlı sohbet</option>'));
+  assert.match(server, /app.post\("\/api\/chat\/stream", requireLogin, requirePlanFeature\(null\)/);
+  assert.match(server, /if \(wantsAgents && !req\.atlasSubscription\.details\.multiAgent\)/);
+});
+test("Gmail integration is opt-in, read-only and stores encrypted refresh tokens", () => {
+  const schema = fs.readFileSync(path.join(root, "db/schema.sql"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS atlas_google_connections/);
+  assert.ok(server.includes("gmail.readonly"));
+  assert.match(server, /encryptGmailToken/);
+  assert.match(server, /includeGmail/);
+  assert.match(html, /id="useGmail" disabled/);
+  assert.match(html, /id="integrations"/);
+});
+test("configured ATLAS owner receives developer role and developer privileges", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /ATLAS_OWNER_EMAIL/);
+  assert.match(server, /role='developer'/);
+  assert.match(server, /role === "developer"/);
+  assert.match(server, /isPrivilegedUser\(req\)/);
 });

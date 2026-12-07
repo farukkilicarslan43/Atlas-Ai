@@ -31,3 +31,22 @@
 ## Geri dönüş
 
 Önceki çalışan Git commit'ine dönmek, veritabanını sıfırlamaktan daha güvenlidir. Şema değişikliği veri kaybına yol açabilecekse önce yedek üzerinde geri dönüş provası yap.
+
+
+## ATLAS 6.0 automation scheduler
+
+- `ATLAS_AUTOMATION_POLL_MS`: optional polling interval in milliseconds (default 30000).
+- `ATLAS_AUTOMATION_BATCH_SIZE`: optional maximum number of due automations claimed per poll (default 2, maximum 10).
+- The scheduler uses PostgreSQL row locks, so replicas coordinate without running the same due row concurrently.
+- Interval schedules are 15 minutes to 7 days. Jobs run only while at least one application replica is online; due jobs remain persisted in PostgreSQL during restarts.
+- Provider API usage and failures are written to the existing automation run history.
+
+
+## ATLAS 6.1 project task worker
+
+- `ATLAS_TASK_POLL_MS`: queue polling interval in milliseconds (default 5000).
+- `ATLAS_TASK_BATCH_SIZE`: maximum number of tasks claimed per poll (default 2, maximum 10).
+- Tasks enter the background queue only through the authenticated project workflow queue endpoint. Existing synchronous workflow execution remains available.
+- PostgreSQL row locks coordinate replicas. Each attempt is written to `atlas_task_runs`; failed attempts are retried with a bounded delay until the task's configured attempt limit is reached.
+- Queue, retry and run-history endpoints enforce project ownership. A task cancelled while its model request is running will not be overwritten as completed.
+- The worker uses the configured AI provider. It does not execute arbitrary code or perform external app actions.

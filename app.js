@@ -10,6 +10,10 @@ let voiceRecognition = null;
 let voiceSpeaking = false;
 let lastAssistantText = "";
 let voiceRestartTimer = null;
+let voiceSpeechQueue = [];
+let voiceSpeechBuffer = "";
+let voiceStreamActive = false;
+let voiceStreamDone = false;
 
 async function api(url, options = {}) {
   const response = await fetch(url, options);
@@ -64,14 +68,11 @@ function add(label, content, kind = "") {
 async function status() {
   try {
     const data = await api("/api/status");
-    const connected = data.connected === true ||
-      (data.status === "online" && data.provider);
+    const connected = data.status === "online" && data.engine === "ATLAS Core";
 
     setText(
       "#connection",
-      connected
-        ? `${data.provider || "API"} · ${data.model || "Bağlandı"}`
-        : "API · Kontrol ediliyor"
+      connected ? "ATLAS · Çevrimiçi" : "ATLAS · Bağlantı kontrol ediliyor"
     );
 
     if ($("#connection")) {
@@ -97,6 +98,69 @@ $$("[data-prompt]").forEach(button => {
   });
 });
 
+async function streamChat(message, waitNode, onChunk = null) {
+  const response = await fetch("/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+    body: JSON.stringify({
+      message,
+      modelProfileId: $("#chatModelProfile")?.value || null,
+      projectId: currentProject?.id || null,
+      includeGmail: $("#useGmail")?.checked === true
+    })
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || `Akış bağlantısı kurulamadı: ${response.status}`);
+  }
+  if (!response.body) throw new Error("Tarayıcı yanıt akışını desteklemiyor.");
+
+  const output = waitNode?.lastElementChild;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = "";
+
+  const consume = eventBlock => {
+    const data = eventBlock.split(/\r?\n/)
+      .filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).trim())
+      .join("\n");
+    if (!data || data === "[DONE]") return;
+    try {
+      const chunk = JSON.parse(data);
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (typeof delta === "string" && delta) {
+        answer += delta;
+        if (typeof onChunk === "function") onChunk(delta);
+        if (output) output.textContent = answer;
+        const messages = $("#messages");
+        if (messages) messages.scrollTop = messages.scrollHeight;
+      }
+    } catch {
+      // Ignore malformed keep-alive or partial provider frames.
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() || "";
+      blocks.forEach(consume);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) consume(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+  if (!answer.trim()) throw new Error("ATLAS boş yanıt döndürdü. Normal sohbet modunu tekrar deneyebilirsin.");
+  return answer;
+}
+
 async function sendMessage() {
   if (busy) return;
 
@@ -118,17 +182,36 @@ async function sendMessage() {
   form.append("message", message);
   form.append("agentMode", $("#mode")?.value === "team" ? "true" : "false");
   form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
+  form.append("includeGmail", $("#useGmail")?.checked ? "true" : "false");
   if ($("#chatModelProfile")?.value) form.append("modelProfileId", $("#chatModelProfile").value);
 
   if (file) form.append("file", file);
 
   try {
-    const data = await api("/api/chat", {
-      method: "POST",
-      body: form
-    });
-
-    wait?.remove();
+    const canStream = !file &&
+      !$("#useWeb")?.checked &&
+      $("#mode")?.value !== "team";
+    let data;
+    let streamedVoice = false;
+    let streamedResponse = false;
+    if (canStream) {
+      streamedVoice = startStreamingSpeech();
+      try {
+        const answer = await streamChat(message, wait, streamedVoice ? queueStreamingSpeech : null);
+        data = { answer };
+        streamedResponse = true;
+        if (streamedVoice) finishStreamingSpeech();
+      } catch (error) {
+        if (streamedVoice) cancelStreamingSpeech();
+        throw error;
+      }
+    } else {
+      data = await api("/api/chat", {
+        method: "POST",
+        body: form
+      });
+      wait?.remove();
+    }
 
     if (data.plan) add("01 · PLANNER / ARCHITECT", data.plan);
     if (data.build) add("02 · BUILDER", data.build);
@@ -136,9 +219,11 @@ async function sendMessage() {
     if (data.audit) add("04 · AUDITOR", data.audit);
 
     if (data.answer) {
-      add("ATLAS", data.answer);
+      // Streaming already rendered the complete answer inside the placeholder message.
+      // Only non-streaming requests need a new message node.
+      if (!streamedResponse) add("ATLAS", data.answer);
       lastAssistantText = data.answer;
-      if (voiceMode) speakAssistant(data.answer);
+      if (voiceMode && !streamedVoice) speakAssistant(data.answer);
     } else if (!data.plan && !data.build && !data.analysis && !data.audit) {
       add("ATLAS", "Sunucudan yanıt geldi ancak gösterilecek içerik bulunamadı.");
     }
@@ -229,6 +314,91 @@ function startVoiceRecognition() {
   catch { voiceRecognition = null; }
 }
 
+function startStreamingSpeech() {
+  if (!voiceMode || !("speechSynthesis" in window)) return false;
+  stopVoiceRecognition();
+  window.speechSynthesis.cancel();
+  voiceSpeechQueue = [];
+  voiceSpeechBuffer = "";
+  voiceStreamActive = true;
+  voiceStreamDone = false;
+  voiceSpeaking = true;
+  setVoiceStatus("ATLAS yanıtı hazırlıyor…");
+  return true;
+}
+
+function queueStreamingSpeech(text) {
+  if (!voiceStreamActive || !text) return;
+  voiceSpeechBuffer += text;
+  while (voiceSpeechBuffer.trim()) {
+    const boundary = voiceSpeechBuffer.search(/[.!?…](?:\s|$)/);
+    if (boundary >= 0) {
+      const sentence = voiceSpeechBuffer.slice(0, boundary + 1).trim();
+      voiceSpeechBuffer = voiceSpeechBuffer.slice(boundary + 1).trimStart();
+      if (sentence) voiceSpeechQueue.push(sentence);
+      continue;
+    }
+    if (voiceSpeechBuffer.length > 220) {
+      const splitAt = voiceSpeechBuffer.lastIndexOf(" ", 220);
+      if (splitAt > 80) {
+        voiceSpeechQueue.push(voiceSpeechBuffer.slice(0, splitAt).trim());
+        voiceSpeechBuffer = voiceSpeechBuffer.slice(splitAt + 1);
+        continue;
+      }
+    }
+    break;
+  }
+  speakNextStreamingChunk();
+}
+
+function speakNextStreamingChunk() {
+  if (!voiceStreamActive || !("speechSynthesis" in window)) return;
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+  const text = voiceSpeechQueue.shift();
+  if (!text) {
+    if (voiceStreamDone) {
+      voiceStreamActive = false;
+      voiceSpeaking = false;
+      if (voiceMode) {
+        setVoiceStatus("Yanıtlandı. Seni dinliyorum…");
+        voiceRestartTimer = setTimeout(startVoiceRecognition, 350);
+      } else setVoiceStatus("Sesli yanıt tamamlandı");
+    } else {
+      setVoiceStatus("ATLAS yanıt hazırlıyor…");
+    }
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "tr-TR";
+  utterance.rate = 1;
+  const turkishVoice = window.speechSynthesis.getVoices()
+    .find(voice => voice.lang?.toLowerCase().startsWith("tr"));
+  if (turkishVoice) utterance.voice = turkishVoice;
+  utterance.onstart = () => {
+    voiceSpeaking = true;
+    setVoiceStatus("ATLAS konuşuyor…");
+  };
+  utterance.onend = () => speakNextStreamingChunk();
+  utterance.onerror = () => speakNextStreamingChunk();
+  window.speechSynthesis.speak(utterance);
+}
+
+function finishStreamingSpeech() {
+  if (!voiceStreamActive) return;
+  if (voiceSpeechBuffer.trim()) voiceSpeechQueue.push(voiceSpeechBuffer.trim());
+  voiceSpeechBuffer = "";
+  voiceStreamDone = true;
+  speakNextStreamingChunk();
+}
+
+function cancelStreamingSpeech() {
+  voiceStreamActive = false;
+  voiceStreamDone = true;
+  voiceSpeechQueue = [];
+  voiceSpeechBuffer = "";
+  voiceSpeaking = false;
+}
+
 function speakAssistant(text) {
   if (!("speechSynthesis" in window) || !text) {
     setVoiceStatus("Bu tarayıcı sesli yanıtı desteklemiyor.");
@@ -279,6 +449,7 @@ $("#voice")?.addEventListener("click", () => {
   } else {
     stopVoiceRecognition();
     voiceSpeaking = false;
+    cancelStreamingSpeech();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setVoiceStatus("Sesli mod kapalı");
   }
@@ -982,3 +1153,40 @@ fetch("/api/auth/google/status").then(r => r.json()).then(status => {
 
 const originalSwitchTab = switchTab;
 switchTab = function(id) { originalSwitchTab(id); if (id === "apicenter") refreshApiCenter(); };
+
+/* ATLAS 8.2 navigation and workspace interactions */
+(() => {
+  const sidebar=document.getElementById("atlasSidebar"),palette=document.getElementById("commandPalette"),input=document.getElementById("commandInput"),results=document.getElementById("commandResults");
+  const closePalette=()=>{if(palette)palette.hidden=true};
+  const renderCommands=q=>{
+    if(!results)return;
+    const query=(q||"").trim().toLocaleLowerCase("tr-TR");
+    const items=[...document.querySelectorAll("#atlasSidebar .nav[data-tab]")].filter(n=>n.textContent.trim().toLocaleLowerCase("tr-TR").includes(query));
+    results.replaceChildren();
+    if(!items.length){const empty=document.createElement("div");empty.className="commandEmpty";empty.textContent="Eşleşen araç bulunamadı.";results.append(empty);return;}
+    items.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.className="commandResult"+(i===0?" selected":"");const icon=item.querySelector("svg")?.cloneNode(true);if(icon)b.append(icon);const label=document.createElement("span");label.textContent=item.textContent.trim();b.append(label);const hint=document.createElement("small");hint.textContent="Aç ↗";b.append(hint);b.addEventListener("click",()=>{item.click();closePalette();sidebar?.classList.remove("menuOpen")});results.append(b)});
+  };
+  const openPalette=()=>{if(!palette)return;palette.hidden=false;renderCommands(input?.value||"");requestAnimationFrame(()=>input?.focus())};
+  document.getElementById("commandSearch")?.addEventListener("click",openPalette);
+  document.getElementById("railCommandOpen")?.addEventListener("click",openPalette);
+  input?.addEventListener("input",()=>renderCommands(input.value));
+  palette?.addEventListener("click",e=>{if(e.target===palette)closePalette()});
+  const profileToggle=document.getElementById("profileToggle"),profileMenu=document.getElementById("profileMenu");
+  profileToggle?.addEventListener("click",()=>{const isOpen=profileMenu?.hidden===false;if(profileMenu)profileMenu.hidden=isOpen;profileToggle.setAttribute("aria-expanded",String(!isOpen))});
+  document.addEventListener("click",e=>{if(profileMenu&&!profileMenu.hidden&&!e.target.closest(".profileWrap")){profileMenu.hidden=true;profileToggle?.setAttribute("aria-expanded","false")}});
+  document.addEventListener("keydown",e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPalette()}
+    if(e.key==="Escape"){closePalette();if(profileMenu)profileMenu.hidden=true;profileToggle?.setAttribute("aria-expanded","false")}
+    if(!palette||palette.hidden)return;
+    if(e.key==="Enter"){e.preventDefault();results?.querySelector(".commandResult.selected")?.click()}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const buttons=[...results.querySelectorAll(".commandResult")];if(!buttons.length)return;const at=buttons.findIndex(b=>b.classList.contains("selected"));buttons.forEach(b=>b.classList.remove("selected"));const next=(at+(e.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length;buttons[next].classList.add("selected");buttons[next].scrollIntoView({block:"nearest"})}
+  });
+  document.getElementById("openMenu")?.addEventListener("click",()=>sidebar?.classList.add("menuOpen"));
+  document.getElementById("closeMenu")?.addEventListener("click",()=>sidebar?.classList.remove("menuOpen"));
+  document.querySelectorAll("#atlasSidebar .nav").forEach(n=>n.addEventListener("click",()=>sidebar?.classList.remove("menuOpen")));
+  document.querySelectorAll(".sidebarSectionTitle").forEach(title=>{
+    title.tabIndex=0;title.setAttribute("role","button");title.setAttribute("aria-expanded","true");
+    const toggle=()=>{const section=title.closest(".sidebarSection");if(!section)return;section.classList.toggle("isCollapsed");title.setAttribute("aria-expanded",String(!section.classList.contains("isCollapsed")))};
+    title.addEventListener("click",toggle);title.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle()}});
+  });
+})();

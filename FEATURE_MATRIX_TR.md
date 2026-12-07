@@ -47,7 +47,7 @@ Bu belge, arayüzde görünen bir özelliğin gerçekten hangi seviyede çalış
 | Knowledge search | Working | User-scoped PostgreSQL text search; not vector/RAG retrieval |
 | API Playground | Working with a valid ATLAS API key | Calls OpenAI-compatible chat and model endpoints; key stays in page memory |
 | Real-time voice model | Not connected | Existing browser speech recognition/synthesis remains available |
-| Scheduled automations | Not active | No scheduler/worker in this release |
+| Scheduled automations | Working in ATLAS 6.0 | PostgreSQL-backed interval scheduler; see ATLAS 6.0 additions below |
 
 
 ## ATLAS 4.1 additions
@@ -59,3 +59,17 @@ Bu belge, arayüzde görünen bir özelliğin gerçekten hangi seviyede çalış
 | Code editor | Working in browser | Locally bundled CodeMirror with syntax modes, line numbers and bracket helpers; does not execute user code. |
 | Interactive analytics | Working with stored usage data | Locally bundled Plotly charts for requests and token volume. |
 | Local typography | Bundled | Noto Sans and Noto Mono fonts; license notice included. |
+
+
+## ATLAS 6.0 additions
+
+| Module | Status | Notes |
+|---|---|---|
+| Durable scheduled automation | Working with configured AI provider | PostgreSQL-backed interval scheduler, 15 minutes to 7 days, persistent next-run timestamps, run history, multi-replica-safe row claims with SKIP LOCKED. Jobs run only while at least one app replica is online. |
+
+
+## ATLAS 6.1 additions
+
+| Module | Status | Notes |
+|---|---|---|
+| Durable project task queue | Working with configured AI provider | Explicit queue endpoint, PostgreSQL row-lock claiming, user/project ownership checks, up to 10 attempts, exponential retry delay, cancellation-aware completion and per-attempt run history. Tasks are not silently auto-queued; users explicitly enqueue them. |
