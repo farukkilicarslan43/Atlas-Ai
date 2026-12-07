@@ -1706,7 +1706,7 @@ app.post("/api/intelligence/council", requireLogin, (req, res, next) => {
       success:true,mode:"model-council",answer:council.answer,
       consensus:{
         mode:council.synthesis.mode,
-        synthesisProvider:council.synthesis.provider||null,
+        synthesisProvider:council.synthesis.provider ? council.synthesis.provider.split("::")[0] : null,
         synthesisModel:council.synthesis.model||null,
         models:council.responses.map(x=>({provider:x.provider.split("::")[0],model:x.model})),
         failedProviders:council.failures.map(x=>x.provider.split("::")[0])
