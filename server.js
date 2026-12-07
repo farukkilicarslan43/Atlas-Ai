@@ -2591,6 +2591,10 @@ app.get("/atlas-8.css", (req, res) => {
   res.sendFile(path.join(__dirname, "atlas-8.css"));
 });
 
+app.get("/atlas-10.css", (req, res) => {
+  res.sendFile(path.join(__dirname, "atlas-10.css"));
+});
+
 app.get("/atlas-ui.js", (req, res) => {
   res.sendFile(path.join(__dirname, "atlas-ui.js"));
 });
