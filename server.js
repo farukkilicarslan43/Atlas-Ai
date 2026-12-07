@@ -21,7 +21,7 @@ const path = require("path");
 const { pool, query, connectDatabase } = require("./database");
 const { createAutomationWorker } = require("./automation-worker");
 const { createTaskWorker } = require("./task-worker");
-const { runModelCouncil } = require("./intelligence");
+const { runModelCouncil, selectModelRoutes } = require("./intelligence");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -2471,23 +2471,13 @@ const PROVIDER_MODELS = {
 };
 
 function getAvailableModelRoutes(preferredProvider = null, preferredModel = null) {
-  const routes = [];
-  for (const provider of getAvailableProviderOrder(preferredProvider)) {
-    const config = PROVIDER_MODELS[provider];
-    if (!config) continue;
-    const candidates = [
-      provider === preferredProvider ? preferredModel : null,
-      config.defaultModel,
-      ...(config.models || [])
-    ];
-    for (const model of candidates) {
-      const normalized = String(model || "").trim();
-      if (!normalized || routes.some(route => route.provider === provider && route.model === normalized)) continue;
-      routes.push({ id: provider + "::" + normalized, provider, model: normalized });
-      if (routes.length >= 3) return routes;
-    }
-  }
-  return routes;
+  return selectModelRoutes({
+    providerOrder: getAvailableProviderOrder(preferredProvider),
+    providerConfigs: PROVIDER_MODELS,
+    preferredProvider,
+    preferredModel,
+    limit: 3
+  });
 }
 
 app.get("/api/models/catalog", requireLogin, (req,res)=>{
