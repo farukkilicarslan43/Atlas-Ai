@@ -22,3 +22,97 @@ body.atlas-is-thinking .atlasNeuralCore:before{animation-duration:4.2s;border-co
 @media(max-width:760px){.atlasTopbar{min-height:66px!important;padding:0 15px!important}.atlasTopbar .right{gap:7px!important}.commandSearch{min-width:0!important;width:40px!important;height:40px!important;padding:0!important;justify-content:center!important}.commandSearch span,.commandSearch kbd{display:none!important}.atlasTopbar .pill{display:none!important}#atlasPrimaryNav{padding:9px 12px 0;overflow:visible}.atlasNavShell{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-radius:14px}.atlasNavShell::-webkit-scrollbar{display:none}.atlasNavTrigger{padding:0 12px;white-space:nowrap;font-size:11px}.atlasNavPanel{position:fixed;top:125px;left:12px;right:12px;width:auto;max-height:65vh;transform:none;animation:nexusMobileMenu .16s ease-out}@keyframes nexusMobileMenu{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0}}body.nexus-ready .layout>main{padding:22px 14px 55px!important}.dashboardHeading{align-items:flex-start!important;gap:12px!important}.dashboardWelcome{min-height:320px!important;padding:24px!important}.welcomeCopy{position:relative;z-index:2}.welcomeCopy h2{font-size:34px!important}.welcomeGraphic.atlasNeuralVisual{width:150px!important;height:150px!important;right:0!important;top:auto!important;bottom:5px!important;transform:none!important;opacity:.3!important}.atlasNeuralCore{transform:scale(.75)}.workspaceTiles{grid-template-columns:1fr 1fr!important;gap:9px!important}.workspaceTile{min-height:145px!important;padding:14px!important}}
 @media(max-width:420px){.atlasNavTrigger{padding:0 9px;gap:6px;font-size:10px}.atlasNavIcon{display:none}.workspaceTiles{grid-template-columns:1fr!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* ATLAS NEXUS 1.1 — cohesive layout and calmer hierarchy */
+body.nexus-ready{--nx-bg:#080d16;--nx-surface:#101a2a;--nx-surface-2:#142238;--nx-border:rgba(157,183,222,.14);--nx-blue:#75adff;--nx-violet:#a88bff;--nx-cyan:#65d8e5;--nx-red:#ff7185}
+body.nexus-ready .atlasTopbar{min-height:68px!important;height:68px!important;padding-inline:clamp(18px,4vw,58px)!important}
+body.nexus-ready .atlasTopbar .brand{gap:13px!important}
+body.nexus-ready .atlasTopbar .brand .logo{width:38px!important;height:38px!important}
+body.nexus-ready .atlasTopbar .brand b{font-size:15px!important;letter-spacing:.2em!important}
+body.nexus-ready .atlasTopbar .brand small{font-size:8px!important;letter-spacing:.16em!important}
+body.nexus-ready #atlasPrimaryNav{padding:13px clamp(18px,4vw,58px) 0!important}
+body.nexus-ready .atlasNavShell{width:max-content;max-width:100%;min-height:50px!important;justify-content:flex-start!important;gap:4px!important;padding:5px!important;border-radius:14px!important;background:rgba(15,24,39,.88)!important;box-shadow:0 9px 28px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)!important}
+body.nexus-ready .atlasNavTrigger{min-height:38px!important;padding:0 15px!important;gap:8px!important;font-size:11px!important;border-radius:10px!important}
+body.nexus-ready .atlasNavIcon{color:#83b9ff!important}
+body.nexus-ready .atlasNavPanel{width:370px!important;max-height:min(66vh,490px)!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px!important;padding:10px!important;border-radius:15px!important;background:rgba(10,17,29,.985)!important;border-color:rgba(150,181,226,.19)!important}
+body.nexus-ready .atlasNavPanel[hidden]{display:none!important}
+body.nexus-ready .atlasNavPanelHead{grid-column:1/-1!important;margin-bottom:5px!important}
+body.nexus-ready .atlasNavPanel .nav{min-width:0!important;min-height:42px!important;padding:0 9px!important;font-size:11px!important}
+body.nexus-ready .atlasNavPanel .nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.nexus-ready .atlasNavPanel .nav kbd{display:none!important}
+body.nexus-ready .layout>main{padding-top:27px!important}
+body.nexus-ready .dashboardHeading{align-items:flex-end!important;margin:0 0 20px!important}
+body.nexus-ready .dashboardHeading .eyebrow{font-size:9px!important;letter-spacing:.15em!important}
+body.nexus-ready .dashboardHeading h1{font-size:clamp(27px,3vw,35px)!important;line-height:1.12!important;margin:8px 0 5px!important}
+body.nexus-ready .dashboardHeading p{margin:0!important;font-size:13px!important}
+body.nexus-ready .dashboardWelcome{min-height:285px!important;padding:36px!important;border-radius:20px!important;background:radial-gradient(ellipse at 82% 48%,rgba(61,126,226,.18),transparent 31%),radial-gradient(ellipse at 74% 100%,rgba(142,86,224,.12),transparent 36%),linear-gradient(118deg,#111d30 0%,#101a2b 56%,#151b31 100%)!important}
+body.nexus-ready .welcomeCopy h2{font-size:clamp(34px,4vw,48px)!important;line-height:1.08!important;letter-spacing:-1.8px!important}
+body.nexus-ready .welcomeCopy p{font-size:13px!important;line-height:1.75!important;color:#aab9ce!important}
+body.nexus-ready .welcomePrimary{min-height:42px!important;padding:0 17px!important;border-radius:11px!important;background:linear-gradient(120deg,#347fe4,#665ee0)!important}
+body.nexus-ready .welcomeSecondary{min-height:42px!important;padding:0 15px!important;border-radius:11px!important}
+body.nexus-ready .dashboardSectionHead{margin:27px 0 13px!important}
+body.nexus-ready .dashboardSectionHead h2{font-size:17px!important;letter-spacing:-.35px!important}
+body.nexus-ready .workspaceTiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+body.nexus-ready .workspaceTile{min-height:166px!important;padding:17px!important;border-radius:15px!important}
+body.nexus-ready .workspaceTile b{font-size:13px!important;line-height:1.35!important}
+body.nexus-ready .workspaceTile small{font-size:10px!important;line-height:1.55!important}
+body.nexus-ready .workspaceTile .tileMeta{font-size:8px!important;letter-spacing:.12em!important}
+body.nexus-ready .dashboardRecent{min-height:58px!important}
+body.nexus-ready .pageHead{margin:7px 0 21px!important}
+body.nexus-ready .pageHead h2{font-size:27px!important;letter-spacing:-.8px!important}
+body.nexus-ready .pageHead p{font-size:12px!important;line-height:1.65!important}
+body.nexus-ready .panel,.nexus-ready .metricCard,.nexus-ready .integrationCard{border-radius:15px!important;border-color:var(--nx-border)!important;background:linear-gradient(150deg,rgba(17,28,45,.94),rgba(12,20,33,.97))!important;box-shadow:0 12px 34px rgba(0,0,0,.12)!important}
+body.nexus-ready .panel{padding:20px!important}
+body.nexus-ready .panel h3{font-size:13px!important;letter-spacing:-.1px!important}
+body.nexus-ready input:not([type=checkbox]):not([type=radio]),body.nexus-ready textarea,body.nexus-ready select{border:1px solid rgba(151,178,219,.17)!important;border-radius:10px!important;background:rgba(7,13,23,.72)!important;color:#eaf2ff!important;padding:11px 12px!important;font-size:12px!important}
+body.nexus-ready input:focus,body.nexus-ready textarea:focus,body.nexus-ready select:focus{outline:none!important;border-color:rgba(112,169,255,.58)!important;box-shadow:0 0 0 3px rgba(86,145,230,.12)!important}
+body.nexus-ready button.primaryBtn,body.nexus-ready .pageHead>button,body.nexus-ready #refreshPrompts,body.nexus-ready #refreshKnowledge,body.nexus-ready #refreshAnalytics{min-height:38px!important;border-radius:10px!important}
+body.nexus-ready .chatWorkspace{display:block!important;width:100%!important;max-width:1120px!important;margin:0 auto!important}
+body.nexus-ready .chatMain{width:100%!important;min-width:0!important}
+body.nexus-ready .chatContextRail{display:none!important}
+body.nexus-ready #chat .hero{margin:20px auto 18px!important;padding:20px 12px 15px!important;max-width:780px!important}
+body.nexus-ready #chat .hero .orb{width:52px!important;height:52px!important;margin-bottom:16px!important;border-radius:17px!important;font-size:25px!important;box-shadow:0 0 42px rgba(83,126,236,.24)!important}
+body.nexus-ready #chat .hero h1{font-size:clamp(29px,4vw,42px)!important;letter-spacing:-1.5px!important;margin:11px 0 7px!important}
+body.nexus-ready #chat .hero p{font-size:13px!important;color:#9eafc7!important}
+body.nexus-ready #chat .chips{gap:8px!important;margin-top:20px!important}
+body.nexus-ready #chat .chips button{min-height:36px!important;padding:8px 12px!important;border:1px solid rgba(139,171,220,.17)!important;border-radius:10px!important;background:rgba(20,34,54,.76)!important;color:#c3d1e6!important;font-size:10px!important}
+body.nexus-ready #messages{max-width:940px!important;margin:0 auto!important;padding:18px 8px 24px!important}
+body.nexus-ready #messages .msg{max-width:820px!important;padding:16px 18px!important;border-radius:15px!important;font-size:13px!important;line-height:1.75!important}
+body.nexus-ready #messages .msg.user{background:linear-gradient(135deg,rgba(42,72,118,.65),rgba(41,47,92,.58))!important;border-color:rgba(112,169,255,.24)!important}
+body.nexus-ready .composer{position:sticky!important;bottom:12px!important;max-width:940px!important;margin:0 auto!important;padding:14px!important;border:1px solid rgba(145,178,225,.22)!important;border-radius:18px!important;background:rgba(12,20,33,.96)!important;backdrop-filter:blur(22px)!important;box-shadow:0 18px 55px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.018)!important}
+body.nexus-ready .composer textarea{min-height:76px!important;max-height:220px!important;padding:8px 4px!important;font-size:14px!important;line-height:1.6!important}
+body.nexus-ready .composeBottom{align-items:flex-end!important;gap:12px!important}
+body.nexus-ready .composeBottom>div{gap:8px 11px!important}
+body.nexus-ready .composeBottom .tool{font-size:10px!important;color:#a9bad2!important}
+body.nexus-ready .composeBottom select{min-height:32px!important;padding:6px 9px!important;font-size:10px!important}
+body.nexus-ready #send{min-width:94px!important;min-height:40px!important;border-radius:11px!important;background:linear-gradient(120deg,#347fe4,#665ee0)!important;font-size:11px!important}
+body.nexus-ready .hint{padding:10px 0!important;font-size:9px!important;color:#70839f!important}
+body.nexus-ready .msg.atlas-thinking{border-color:rgba(112,169,255,.42)!important}
+body.nexus-ready .atlasNavTrigger:focus-visible,body.nexus-ready .nav:focus-visible,body.nexus-ready button:focus-visible{outline:2px solid rgba(117,173,255,.8)!important;outline-offset:2px!important}
+@media(max-width:1100px){body.nexus-ready .workspaceTiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.nexus-ready .welcomeGraphic.atlasNeuralVisual{right:1%!important;opacity:.7!important}}
+@media(max-width:760px){
+ body.nexus-ready .atlasTopbar{min-height:62px!important;height:62px!important;padding:0 13px!important}
+ body.nexus-ready #atlasPrimaryNav{padding:9px 10px 0!important}
+ body.nexus-ready .atlasNavShell{width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start!important}
+ body.nexus-ready .atlasNavShell::-webkit-scrollbar{display:none}
+ body.nexus-ready .atlasNavTrigger{padding:0 11px!important;white-space:nowrap!important}
+ body.nexus-ready .atlasNavPanel{position:fixed!important;top:116px!important;left:10px!important;right:10px!important;width:auto!important;max-height:66vh!important;transform:none!important}
+ body.nexus-ready .layout>main{padding:19px 13px 44px!important}
+ body.nexus-ready .dashboardHeading{align-items:flex-start!important;flex-direction:column!important}
+ body.nexus-ready .dashboardHeadingActions{width:100%;justify-content:space-between}
+ body.nexus-ready .dashboardWelcome{min-height:300px!important;padding:24px!important}
+ body.nexus-ready .welcomeCopy h2{font-size:34px!important}
+ body.nexus-ready .welcomeGraphic.atlasNeuralVisual{width:135px!important;height:135px!important;right:0!important;bottom:2px!important;top:auto!important;transform:none!important;opacity:.24!important}
+ body.nexus-ready .workspaceTiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body.nexus-ready .workspaceTile{min-height:145px!important;padding:13px!important}
+ body.nexus-ready #chat .hero{padding:14px 3px 12px!important}
+ body.nexus-ready #chat .hero h1{font-size:30px!important}
+ body.nexus-ready #messages{padding:12px 0 18px!important}
+ body.nexus-ready #messages .msg{font-size:12px!important;padding:13px!important}
+ body.nexus-ready .composer{bottom:6px!important;padding:11px!important;border-radius:15px!important}
+ body.nexus-ready .composeBottom{align-items:stretch!important}
+ body.nexus-ready .composeBottom>div{gap:8px!important}
+ body.nexus-ready #send{min-width:76px!important}
+}
+@media(max-width:430px){body.nexus-ready .workspaceTiles{grid-template-columns:1fr 1fr!important}body.nexus-ready .atlasNavTrigger{font-size:10px!important;padding:0 9px!important}body.nexus-ready .atlasNavPanel{grid-template-columns:1fr 1fr!important}}
