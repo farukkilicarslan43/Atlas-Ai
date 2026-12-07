@@ -949,7 +949,7 @@ function getPublicCapabilities() {
     promptLibrary: true,
     knowledgeVault: true,
     knowledgeRetrieval: "keyword",
-    multiModelCouncil: getAvailableProviderOrder().length >= 2,
+    multiModelCouncil: getAvailableModelRoutes().length >= 2,
     agentParallelExecution: true,
     usageAnalytics: true,
     workspacePreferences: true,
@@ -1635,13 +1635,13 @@ app.post("/api/intelligence/council", requireLogin, (req, res, next) => {
       const p=selectedProfile.rows[0];
       routeOptions={provider:p.provider,model:p.model,temperature:Number(p.temperature),maxOutputTokens:Number(p.max_output_tokens)};
     }
-    const available = getAvailableProviderOrder(routeOptions.provider);
-    let requested = req.body.providers;
+    const availableRoutes = getAvailableModelRoutes(routeOptions.provider,routeOptions.model);
+    let requested = req.body.models;
     if (typeof requested === "string") { try { requested=JSON.parse(requested); } catch { requested=[]; } }
-    const providers = Array.isArray(requested) && requested.length
-      ? [...new Set(requested.map(x=>String(x).toLowerCase()))].filter(x=>available.includes(x)).slice(0,3)
-      : available.slice(0,3);
-    if (providers.length < 2) return res.status(503).json({success:false,code:"COUNCIL_NEEDS_MULTIPLE_PROVIDERS",error:"Model Konseyi için en az iki farklı sağlayıcının API bağlantısı yapılandırılmalı."});
+    const routes = Array.isArray(requested) && requested.length
+      ? [...new Set(requested.map(x=>String(x)))].map(id=>availableRoutes.find(route=>route.id===id)).filter(Boolean).slice(0,3)
+      : availableRoutes.slice(0,3);
+    if (routes.length < 2) return res.status(503).json({success:false,code:"COUNCIL_NEEDS_MULTIPLE_MODELS",error:"Model Konseyi için en az iki farklı modelin etkin olması gerekiyor."});
     let fileText = "";
     let image = null;
     if (req.file) {
@@ -1680,11 +1680,11 @@ app.post("/api/intelligence/council", requireLogin, (req, res, next) => {
       {role:"user",content:fullMessage}
     ];
     const council=await runModelCouncil({
-      providers,
-      invoke: async provider => {
-        const model=provider===routeOptions.provider?routeOptions.model:null;
-        const answer=await providerRequestSingle(modelMessages,image,provider,model,{temperature:0.25,maxOutputTokens:3072});
-        return {answer,model:model||getProviderModel(provider)};
+      providers:routes.map(route=>route.id),
+      invoke: async routeId => {
+        const selectedRoute=routes.find(route=>route.id===routeId);
+        const answer=await providerRequestSingle(modelMessages,image,selectedRoute.provider,selectedRoute.model,{temperature:0.25,maxOutputTokens:3072});
+        return {answer,model:selectedRoute.model};
       },
       synthesize: async responses => {
         const synthesisOptions={...routeOptions,temperature:0.2,maxOutputTokens:6144};
@@ -1697,7 +1697,7 @@ app.post("/api/intelligence/council", requireLogin, (req, res, next) => {
       maxProviders:3
     });
     for (const item of council.responses) {
-      await recordUserUsage(req.session.user.id,Math.ceil((fullMessage.length+context.length)/4),Math.ceil(item.answer.length/4),item.provider,item.model);
+      await recordUserUsage(req.session.user.id,Math.ceil((fullMessage.length+context.length)/4),Math.ceil(item.answer.length/4),item.provider.split("::")[0],item.model);
     }
     if (council.synthesis.mode==="synthesized") {
       await recordUserUsage(req.session.user.id,Math.ceil((fullMessage.length+council.responses.reduce((n,x)=>n+x.answer.length,0))/4),Math.ceil(council.answer.length/4),council.synthesis.provider,council.synthesis.model);
@@ -1708,8 +1708,8 @@ app.post("/api/intelligence/council", requireLogin, (req, res, next) => {
         mode:council.synthesis.mode,
         synthesisProvider:council.synthesis.provider||null,
         synthesisModel:council.synthesis.model||null,
-        models:council.responses.map(x=>({provider:x.provider,model:x.model})),
-        failedProviders:council.failures.map(x=>x.provider)
+        models:council.responses.map(x=>({provider:x.provider.split("::")[0],model:x.model})),
+        failedProviders:council.failures.map(x=>x.provider.split("::")[0])
       },
       sources
     });
@@ -2469,6 +2469,27 @@ const PROVIDER_MODELS = {
   gemini: {configured:()=>Boolean(CONFIG.geminiKey), defaultModel:CONFIG.geminiModel, models:[CONFIG.geminiModel,"gemini-2.0-flash","gemini-2.5-flash"]},
   anthropic: {configured:()=>Boolean(CONFIG.anthropicKey), defaultModel:CONFIG.anthropicModel, models:[CONFIG.anthropicModel,"claude-3-5-sonnet-latest"]}
 };
+
+function getAvailableModelRoutes(preferredProvider = null, preferredModel = null) {
+  const routes = [];
+  for (const provider of getAvailableProviderOrder(preferredProvider)) {
+    const config = PROVIDER_MODELS[provider];
+    if (!config) continue;
+    const candidates = [
+      provider === preferredProvider ? preferredModel : null,
+      config.defaultModel,
+      ...(config.models || [])
+    ];
+    for (const model of candidates) {
+      const normalized = String(model || "").trim();
+      if (!normalized || routes.some(route => route.provider === provider && route.model === normalized)) continue;
+      routes.push({ id: provider + "::" + normalized, provider, model: normalized });
+      if (routes.length >= 3) return routes;
+    }
+  }
+  return routes;
+}
+
 app.get("/api/models/catalog", requireLogin, (req,res)=>{
   res.json({success:true,activeProvider:CONFIG.provider,providers:Object.entries(PROVIDER_MODELS).map(([id,p])=>({id,configured:p.configured(),defaultModel:p.defaultModel,models:[...new Set(p.models.filter(Boolean))]}))});
 });
