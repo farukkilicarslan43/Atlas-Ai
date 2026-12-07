@@ -1499,7 +1499,7 @@ app.post("/api/chat", requireLogin, requirePlanFeature(null), upload.single("fil
       agentResults = await Promise.all(selected.map(async agent => ({
         id: agent.id,
         name: agent.name,
-        result: await runAgent(agent, fullMessage, projectContext + sourceContext + gmailContext, routeOptions)
+        result: await runAgent(agent, fullMessage, projectContext + sourceContext + gmailContext, {...routeOptions})
       })));
 
       answer = await providerRequest([
