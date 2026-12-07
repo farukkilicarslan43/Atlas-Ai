@@ -60,6 +60,15 @@ test("all browser assets are served", () => {
       `Missing asset route ${asset}`
     );
 });
+test("developer owners bypass subscription feature gates and workspace caps", () => {
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.match(server, /const privileged = isPrivilegedUser\(req\)/);
+  assert.match(server, /!privileged && feature && !sub\.details\[feature\]/);
+  assert.match(server, /webResearch:true, multiAgent:true, apiAccess:true/);
+  assert.match(server, /!isPrivilegedUser\(req\) && count\.rows\[0\]\.count >= subscription\.details\.agents/);
+  assert.match(server, /!isPrivilegedUser\(req\) && count\.rows\[0\]\.count >= subscription\.details\.projects/);
+});
+
 test("provider-cost endpoints require a user session", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   for (const route of [
