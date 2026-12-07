@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check automation-worker.js && node --check task-worker.js && node --check app.js && node --check atlas-ui.js && node --check billing.js && node --check sdk/javascript/atlas.js && node --check workspace.js && node --check automation.js && node --check developer.js && node --check platform.js && node --check ide.js",
+    "check": "node --check server.js && node --check intelligence.js && node --check automation-worker.js && node --check task-worker.js && node --check app.js && node --check atlas-ui.js && node --check billing.js && node --check sdk/javascript/atlas.js && node --check workspace.js && node --check automation.js && node --check developer.js && node --check platform.js && node --check ide.js",
     "test": "node --test tests/*.test.js"
   },
   "engines": {
