@@ -6,7 +6,7 @@ Model Konseyi aynı kullanıcı isteğini en fazla üç farklı yapılandırılm
 
 ## Davranış
 
-- En az iki ayrı sağlayıcının sunucu tarafında yapılandırılmış olması gerekir.
+- En az iki farklı model rotasının yapılandırılmış olması gerekir. Bu rotalar tek bir sağlayıcıdaki farklı modellerden veya birden fazla sağlayıcıdan gelebilir.
 - En fazla üç model paralel çalıştırılır.
 - Bir sağlayıcının hata vermesi diğer yanıtları iptal etmez.
 - Sentez modeli yanıt veremezse ilk başarılı modelin gerçek yanıtı yedek olarak döndürülür.
@@ -18,7 +18,7 @@ Model Konseyi aynı kullanıcı isteğini en fazla üç farklı yapılandırılm
 
 `POST /api/intelligence/council` oturum gerektirir. Model Konseyi Plus ve üzeri planlarda kullanılabilir; ayrıcalıklı geliştirici/yönetici hesapları plan kontrolünü geçebilir.
 
-Form alanları: `message`, isteğe bağlı `file`, `modelProfileId`, `projectId`, `useWeb`, `includeGmail`, `providers` (JSON dizisi, en fazla üç sağlayıcı).
+Form alanları: `message`, isteğe bağlı `file`, `modelProfileId`, `projectId`, `useWeb`, `includeGmail`, `models` (JSON dizisi, en fazla üç model rotası; her rota `provider::model` biçimindedir).
 
 Yanıt: `answer`, `consensus.models`, `consensus.failedProviders` ve `consensus.mode`.
 
