@@ -133,6 +133,26 @@
 
   async function loadAll() { await Promise.all([loadStatus(),loadUsage(),loadConversations(),loadProjectChoices(),loadIntegrations(),loadAccount()]); }
 
+  const profileToggle = $('#profileToggle');
+  const profileMenu = $('#profileMenu');
+  const closeProfileMenu = () => {
+    if (!profileMenu || !profileToggle) return;
+    profileMenu.hidden = true;
+    profileToggle.setAttribute('aria-expanded', 'false');
+  };
+  profileToggle?.addEventListener('click', () => {
+    if (!profileMenu) return;
+    const opening = profileMenu.hidden;
+    profileMenu.hidden = !opening;
+    profileToggle.setAttribute('aria-expanded', String(opening));
+  });
+  document.addEventListener('click', event => {
+    if (profileMenu && !profileMenu.hidden && !event.target.closest('.profileWrap')) closeProfileMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeProfileMenu();
+  });
+
   // Add navigation actions without changing the established chat/studio handlers.
   $$('.nav').forEach(b => b.addEventListener('click', () => {
     $('#atlasSidebar')?.classList.remove('menuOpen');
