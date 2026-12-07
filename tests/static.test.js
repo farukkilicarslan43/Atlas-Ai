@@ -54,7 +54,7 @@ test("API routes are present in server source", () => {
 
 test("all browser assets are served", () => {
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  for (const asset of ["/app.js", "/style.css", "/atlas-6.css", "/atlas-7.css", "/atlas-8.css", "/atlas-ui.js", "/workspace.js", "/automation.js", "/developer.js", "/billing.js", "/platform.js", "/ide.js"])
+  for (const asset of ["/app.js", "/style.css", "/atlas-6.css", "/atlas-7.css", "/atlas-8.css", "/atlas-10.css", "/atlas-ui.js", "/workspace.js", "/automation.js", "/developer.js", "/billing.js", "/platform.js", "/ide.js"])
     assert.ok(
       server.includes(`app.get(\"${asset}\"`),
       `Missing asset route ${asset}`
