@@ -1,8 +1,8 @@
 {
   "name": "atlas-ai",
-  "version": "6.1.0",
+  "version": "10.0.0",
   "private": true,
-  "description": "ATLAS AI 6.1 unified intelligence, durable automation and task platform",
+  "description": "ATLAS AI 10.0 unified intelligence, durable automation and task platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
