@@ -178,17 +178,20 @@ async function sendMessage() {
 
   const wait = add("ATLAS", "İsteğin işleniyor...");
 
+  const councilMode = $("#useCouncil")?.checked === true;
+
   const form = new FormData();
   form.append("message", message);
   form.append("agentMode", $("#mode")?.value === "team" ? "true" : "false");
   form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
   form.append("includeGmail", $("#useGmail")?.checked ? "true" : "false");
+  form.append("useWeb", $("#useWeb")?.checked ? "true" : "false");
   if ($("#chatModelProfile")?.value) form.append("modelProfileId", $("#chatModelProfile").value);
 
   if (file) form.append("file", file);
 
   try {
-    const canStream = !file &&
+    const canStream = !councilMode && !file &&
       !$("#useWeb")?.checked &&
       $("#mode")?.value !== "team";
     let data;
@@ -206,13 +209,18 @@ async function sendMessage() {
         throw error;
       }
     } else {
-      data = await api("/api/chat", {
+      data = await api(councilMode ? "/api/intelligence/council" : "/api/chat", {
         method: "POST",
         body: form
       });
       wait?.remove();
     }
 
+    if (data.consensus) {
+      const models = data.consensus.models.map(x => x.provider + "/" + x.model).join(", ");
+      const modeLabel = data.consensus.mode === "synthesized" ? "Modellerin sonuçları birleştirildi" : "Tek model yanıtı yedek olarak kullanıldı";
+      add("ATLAS INTELLIGENCE NETWORK", modeLabel + ". Katkı sağlayan modeller: " + models + (data.consensus.failedProviders.length ? ". Başarısız bağlantı: " + data.consensus.failedProviders.join(", ") : ""));
+    }
     if (data.plan) add("01 · PLANNER / ARCHITECT", data.plan);
     if (data.build) add("02 · BUILDER", data.build);
     if (data.analysis) add("03 · ANALYST", data.analysis);
