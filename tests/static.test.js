@@ -513,7 +513,7 @@ test("ATLAS Intelligence Network is wired to the authenticated multi-model counc
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(server, /app\.post\("\/api\/intelligence\/council"/);
   assert.match(server, /runModelCouncil/);
-  assert.match(server, /multiModelCouncil: getAvailableProviderOrder\(\)\.length >= 2/);
+  assert.match(server, /multiModelCouncil: getAvailableModelRoutes\(\)\.length >= 2/);
   assert.match(app, /\/api\/intelligence\/council/);
   assert.match(html, /id="useCouncil"/);
 });
