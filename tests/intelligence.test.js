@@ -90,3 +90,57 @@ test("model route selection fills with alternate models when only one provider i
     "groq::groq-third"
   ]);
 });
+
+
+test("model council accepts distinct model routes from one configured provider", async () => {
+  const invoked = [];
+  const result = await runModelCouncil({
+    providers: ["groq::model-a", "groq::model-b"],
+    invoke: async route => {
+      invoked.push(route);
+      return { answer: route + " answer", model: route.split("::")[1] };
+    },
+    synthesize: async responses => ({
+      answer: responses.map(item => item.answer).join(" | "),
+      provider: "groq",
+      model: "judge-model"
+    })
+  });
+  assert.deepEqual(invoked, ["groq::model-a", "groq::model-b"]);
+  assert.equal(result.responses.length, 2);
+  assert.equal(result.synthesis.mode, "synthesized");
+});
+
+test("model council starts model calls concurrently", async () => {
+  const started = [];
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const run = runModelCouncil({
+    providers: ["groq::a", "groq::b", "openai::c"],
+    invoke: async route => {
+      started.push(route);
+      await gate;
+      return { answer: route + " answer", model: route };
+    },
+    synthesize: async () => ({ answer: "combined" })
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(started.length, 3);
+  release();
+  const result = await run;
+  assert.equal(result.responses.length, 3);
+  assert.equal(result.synthesis.mode, "synthesized");
+});
+
+test("model council treats empty answers as failed routes without leaking upstream errors", async () => {
+  const result = await runModelCouncil({
+    providers: ["groq::empty", "openai::good"],
+    invoke: async route => route.endsWith("empty")
+      ? { answer: "   ", model: "empty" }
+      : { answer: "usable answer", model: "good" },
+    synthesize: async () => { throw new Error("private provider detail"); }
+  });
+  assert.equal(result.answer, "usable answer");
+  assert.deepEqual(result.failures, [{ provider: "groq::empty" }]);
+  assert.equal(JSON.stringify(result).includes("private provider detail"), false);
+});
