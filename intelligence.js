@@ -1,5 +1,41 @@
 "use strict";
 
+
+function selectModelRoutes({ providerOrder, providerConfigs, preferredProvider = null, preferredModel = null, limit = 3 }) {
+  const maximum = Math.max(1, Math.min(3, Number(limit) || 3));
+  const order = [...new Set((providerOrder || []).map(value => String(value || "").trim()).filter(Boolean))];
+  const routes = [];
+  const seen = new Set();
+  const add = (provider, model) => {
+    const normalized = String(model || "").trim();
+    const id = provider + "::" + normalized;
+    if (!normalized || seen.has(id) || routes.length >= maximum) return;
+    seen.add(id);
+    routes.push({ id, provider, model: normalized });
+  };
+
+  // First pass: prefer one model from each configured provider for genuine diversity.
+  for (const provider of order) {
+    const config = providerConfigs?.[provider];
+    if (!config) continue;
+    add(provider, provider === preferredProvider ? preferredModel : config.defaultModel);
+  }
+
+  // Second pass: if fewer providers are configured, fill remaining slots with
+  // additional models from providers that are actually available.
+  for (const provider of order) {
+    const config = providerConfigs?.[provider];
+    if (!config) continue;
+    const candidates = [
+      provider === preferredProvider ? preferredModel : null,
+      config.defaultModel,
+      ...(Array.isArray(config.models) ? config.models : [])
+    ];
+    for (const model of candidates) add(provider, model);
+  }
+  return routes;
+}
+
 async function runModelCouncil({ providers, invoke, synthesize, maxProviders = 3 }) {
   if (!Array.isArray(providers) || typeof invoke !== "function" || typeof synthesize !== "function") {
     throw new TypeError("Invalid model council configuration.");
@@ -35,4 +71,4 @@ async function runModelCouncil({ providers, invoke, synthesize, maxProviders = 3
   }
 }
 
-module.exports = { runModelCouncil };
+module.exports = { runModelCouncil, selectModelRoutes };
