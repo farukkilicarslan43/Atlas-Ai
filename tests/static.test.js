@@ -549,6 +549,6 @@ test("Model Council route enforces authentication, plan gating, provider calls a
 test("chat automatically falls back to the standard endpoint when streaming fails", () => {
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   assert.match(app, /Streaming failed; retrying standard chat/);
-  assert.match(app, /data = await api\("\\/api\\/chat"/);
+  assert.ok(app.includes('data = await api("/api/chat"'));
   assert.match(app, /Akış bağlantısı kurulamadı ve normal sohbet de başarısız oldu/);
 });
