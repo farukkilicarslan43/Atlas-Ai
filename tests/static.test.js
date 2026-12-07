@@ -554,20 +554,21 @@ test("chat automatically falls back to the standard endpoint when streaming fail
 });
 
 
+
 test("ATLAS NEXUS navigation assets are versioned and every workspace tab is reachable", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   const nexus = fs.readFileSync(path.join(root, "atlas-nexus.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "atlas-nexus.css"), "utf8");
-  assert.match(html, /atlas-nexus\\.css\\?v=1\\.1\\.0/);
-  assert.match(html, /atlas-nexus\\.js\\?v=1\\.1\\.0/);
-  assert.match(server, /app\\.get\\("\\/atlas-nexus\\.css"/);
-  assert.match(server, /app\\.get\\("\\/atlas-nexus\\.js"/);
+  assert.ok(html.includes("atlas-nexus.css?v=1.1.0"));
+  assert.ok(html.includes("atlas-nexus.js?v=1.1.0"));
+  assert.ok(server.includes('app.get("/atlas-nexus.css"'));
+  assert.ok(server.includes('app.get("/atlas-nexus.js"'));
   const htmlTabs = [...html.matchAll(/class="nav[^"]*" data-tab="([^"]+)"/g)].map((match) => match[1]);
-  const navTabs = [...nexus.matchAll(/tabs:\\[([^\\]]+)\\]/g)]
+  const navTabs = [...nexus.matchAll(/tabs:\[([^\]]+)\]/g)]
     .flatMap((match) => [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]));
   for (const tab of htmlTabs) {
-    assert.ok(navTabs.includes(tab), `Navigation does not expose tab: ${tab}`);
+    assert.ok(navTabs.includes(tab), \`Navigation does not expose tab: \${tab}\`);
   }
   assert.equal((css.match(/{/g) || []).length, (css.match(/}/g) || []).length, "NEXUS CSS braces must be balanced");
 });
